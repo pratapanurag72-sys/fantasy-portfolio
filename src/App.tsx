@@ -282,13 +282,34 @@ function App() {
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const loadingStartedAt = useRef(Date.now())
+  const worldReady = useRef(false)
+  const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const beginLoading = () => {
+    if (loadingTimer.current) clearTimeout(loadingTimer.current)
+    loadingStartedAt.current = Date.now()
+    worldReady.current = false
+    setIsLoading(true)
+  }
+
+  const finishLoadingWhenReady = () => {
+    worldReady.current = true
+    const elapsed = Date.now() - loadingStartedAt.current
+    const remaining = Math.max(0, 5000 - elapsed)
+    if (loadingTimer.current) clearTimeout(loadingTimer.current)
+    loadingTimer.current = setTimeout(() => setIsLoading(false), remaining)
+  }
 
   useEffect(() => {
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') setIsLoading(true)
+      if (document.visibilityState === 'visible') beginLoading()
     }
     document.addEventListener('visibilitychange', handleVisibility)
-    return () => document.removeEventListener('visibilitychange', handleVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+      if (loadingTimer.current) clearTimeout(loadingTimer.current)
+    }
   }, [])
 
   useEffect(() => {
@@ -303,7 +324,7 @@ function App() {
   return (
     <main className="game-shell">
       <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
-        <World onNearby={setNearby} onEnter={setSelected} onFrameReady={() => setIsLoading(false)} />
+        <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} />
       </Canvas>
       <div className={`loading-screen${isLoading ? ' is-visible' : ''}`} aria-live="polite" aria-hidden={!isLoading}>
         <div className="loading-content">
