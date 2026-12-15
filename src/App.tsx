@@ -355,10 +355,7 @@ function App() {
           const radius = 12 + (i % 3) * 0.7
           return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
         })}
-        <mesh position={[0, 4.2, -1]}>
-          <boxGeometry args={[2.2, 2.2, 2.2]} />
-          <meshBasicMaterial color="#ff00dd" toneMapped={false} />
-        </mesh>
+        <Player onNearby={setNearby} />
       </Canvas>
       <header className="topbar">
         <div className="brand-mark">✦</div>
