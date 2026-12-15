@@ -329,19 +329,30 @@ function App() {
         console.info('[Realm] WebGL ready', gl.getContext().getParameter(gl.getContext().VERSION), size.width, size.height)
         gl.domElement.addEventListener('pointerdown', () => gl.domElement.focus())
       }}>
-        <color attach="background" args={['#10172c']} />
-        <ambientLight intensity={1} />
-        <mesh position={[0, 0, 0]}>
-          <boxGeometry args={[2.5, 2.5, 2.5]} />
+        <color attach="background" args={['#090d20']} />
+        <fog attach="fog" args={['#10172c', 25, 60]} />
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[-7, 14, 5]} intensity={1.8} color="#ffd9b0" />
+        {/* Core island geometry test: deliberately no Drei text, stars, player, or portals yet. */}
+        <mesh position={[0, -0.65, 0]}>
+          <cylinderGeometry args={[17, 13, 2, 9, 1]} />
+          <meshStandardMaterial color="#29394a" roughness={1} flatShading />
+        </mesh>
+        <mesh position={[0, 0.38, 0]}>
+          <cylinderGeometry args={[15.5, 16.5, 0.25, 9]} />
+          <meshStandardMaterial color="#53634f" roughness={1} flatShading />
+        </mesh>
+        <mesh position={[0, 0.52, 0]}>
+          <cylinderGeometry args={[4.4, 4.8, 0.18, 8]} />
+          <meshStandardMaterial color="#5a5360" roughness={0.95} />
+        </mesh>
+        <mesh position={[0, 1.35, 0]}>
+          <coneGeometry args={[0.8, 1.5, 6]} />
+          <meshStandardMaterial color="#596b77" flatShading />
+        </mesh>
+        <mesh position={[0, 4.2, -1]}>
+          <boxGeometry args={[2.2, 2.2, 2.2]} />
           <meshBasicMaterial color="#ff00dd" toneMapped={false} />
-        </mesh>
-        <mesh position={[0, 2, 0]}>
-          <sphereGeometry args={[0.65, 20, 16]} />
-          <meshBasicMaterial color="#00ff66" toneMapped={false} />
-        </mesh>
-        <mesh position={[0, -2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[2, 32]} />
-          <meshBasicMaterial color="#f2ad63" side={THREE.DoubleSide} />
         </mesh>
       </Canvas>
       <header className="topbar">
