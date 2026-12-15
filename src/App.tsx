@@ -1,121 +1,221 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { Stars, Text } from '@react-three/drei'
+import * as THREE from 'three'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+type Zone = { id: string; title: string; subtitle: string; color: string; position: [number, number, number]; detail: string }
+
+const zones: Zone[] = [
+  { id: 'workshop', title: 'THE MAKER’S WORKSHOP', subtitle: '3D • BLENDER', color: '#f2ad63', position: [-8, 0, -5], detail: 'A place for 3D worlds, models, materials and the craft of building scenes.' },
+  { id: 'arena', title: 'THE ELEMENTAL ARENA', subtitle: 'VFX • SIMULATIONS', color: '#73d8ee', position: [8, 0, -5], detail: 'Experiments in visual effects, procedural systems, lighting and simulations.' },
+  { id: 'village', title: 'THE ARTIST’S VILLAGE', subtitle: 'EDITING • MOTION', color: '#d69cff', position: [0, 0, 9], detail: 'Stories shaped through editing, animation, sound and motion design.' },
+]
+
+function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnter: (zone: Zone) => void }) {
+  return (
+    <group position={zone.position}>
+      <mesh position={[0, 1.75, 0]}>
+        <torusGeometry args={[1.05, 0.13, 12, 48]} />
+        <meshStandardMaterial color={zone.color} emissive={zone.color} emissiveIntensity={active ? 2.2 : 0.8} metalness={0.5} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, 1.75, 0]}>
+        <circleGeometry args={[0.92, 48]} />
+        <meshBasicMaterial color={zone.color} transparent opacity={0.12} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[1.5, 1.7, 0.22, 6]} />
+        <meshStandardMaterial color="#34334b" roughness={0.9} />
+      </mesh>
+      <Text position={[0, 3.25, 0]} fontSize={0.35} color="#fff4dc" anchorX="center" outlineWidth={0.025} outlineColor="#171729">
+        {zone.title}
+      </Text>
+      <Text position={[0, 2.85, 0]} fontSize={0.19} color={zone.color} anchorX="center">
+        {zone.subtitle}
+      </Text>
+      {active && <Text position={[0, -0.25, 0]} fontSize={0.2} color="white" anchorX="center">PRESS E TO EXPLORE</Text>}
+      <pointLight position={[0, 2, 0]} color={zone.color} intensity={active ? 8 : 3} distance={7} />
+      <mesh position={[0, 0.4, 0]} onClick={() => onEnter(zone)}>
+        <cylinderGeometry args={[1.55, 1.55, 0.7, 12]} />
+        <meshBasicMaterial transparent opacity={0} />
+      </mesh>
+    </group>
+  )
+}
+
+function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
+  return (
+    <group position={position} scale={scale}>
+      <mesh position={[0, 0.65, 0]} castShadow>
+        <cylinderGeometry args={[0.12, 0.2, 1.3, 6]} />
+        <meshStandardMaterial color="#59404a" />
+      </mesh>
+      <mesh position={[0, 1.55, 0]} castShadow>
+        <coneGeometry args={[0.8, 1.8, 7]} />
+        <meshStandardMaterial color="#315b59" flatShading />
+      </mesh>
+      <mesh position={[0, 2.15, 0]} castShadow>
+        <coneGeometry args={[0.58, 1.35, 7]} />
+        <meshStandardMaterial color="#477568" flatShading />
+      </mesh>
+    </group>
+  )
+}
+
+function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
+  const player = useRef<THREE.Group>(null!)
+  const keys = useRef<Record<string, boolean>>({})
+  const yaw = useRef(0)
+  const cameraTarget = useMemo(() => new THREE.Vector3(), [])
+  const desiredCamera = useMemo(() => new THREE.Vector3(), [])
+  const nearbyId = useRef<string | null>(null)
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true }
+    const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
+    const blur = () => { keys.current = {} }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', blur)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', blur)
+    }
+  }, [])
+
+  useFrame(({ camera }, delta) => {
+    if (!player.current) return
+    const k = keys.current
+    const forward = Number(k.w) - Number(k.s)
+    const sideways = Number(k.d) - Number(k.a)
+    const move = new THREE.Vector3(sideways, 0, -forward)
+    if (move.lengthSq() > 0) {
+      move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
+      player.current.position.addScaledVector(move, Math.min(delta, 0.05) * 5.2)
+      player.current.rotation.y = Math.atan2(move.x, move.z)
+    }
+    player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -13, 13)
+    player.current.position.z = THREE.MathUtils.clamp(player.current.position.z, -12, 13)
+
+    let closest: Zone | null = null
+    let distance = 3.2
+    for (const zone of zones) {
+      const d = Math.hypot(player.current.position.x - zone.position[0], player.current.position.z - zone.position[2])
+      if (d < distance) { closest = zone; distance = d }
+    }
+    if (nearbyId.current !== (closest?.id ?? null)) {
+      nearbyId.current = closest?.id ?? null
+      onNearby(closest)
+    }
+
+    cameraTarget.set(player.current.position.x, 1.2, player.current.position.z)
+    desiredCamera.set(
+      player.current.position.x + Math.sin(yaw.current) * 7,
+      5.2,
+      player.current.position.z + Math.cos(yaw.current) * 7,
+    )
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * delta))
+    camera.lookAt(cameraTarget)
+  })
 
   return (
+    <group ref={player} position={[0, 0, 1]}>
+      <mesh position={[0, 1.05, 0]} castShadow>
+        <capsuleGeometry args={[0.38, 0.85, 5, 10]} />
+        <meshStandardMaterial color="#e8c49b" roughness={0.75} />
+      </mesh>
+      <mesh position={[0, 1.78, 0]} castShadow>
+        <sphereGeometry args={[0.31, 12, 10]} />
+        <meshStandardMaterial color="#d7a77f" />
+      </mesh>
+      <mesh position={[0, 1.48, -0.08]}>
+        <boxGeometry args={[0.72, 0.12, 0.55]} />
+        <meshStandardMaterial color="#35415c" />
+      </mesh>
+    </group>
+  )
+}
+
+function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void }) {
+  return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      <color attach="background" args={['#090d20']} />
+      <fog attach="fog" args={['#10172c', 19, 43]} />
+      <ambientLight intensity={0.8} color="#9ba9df" />
+      <directionalLight position={[-7, 14, 5]} intensity={2.2} color="#ffd9b0" castShadow shadow-mapSize={[1024, 1024]} />
+      <Stars radius={75} depth={45} count={1600} factor={3} saturation={0.25} fade speed={0.35} />
+      <mesh position={[0, -0.65, 0]} receiveShadow>
+        <cylinderGeometry args={[17, 13, 2, 9, 1]} />
+        <meshStandardMaterial color="#29394a" roughness={1} flatShading />
+      </mesh>
+      <mesh position={[0, 0.38, 0]} receiveShadow>
+        <cylinderGeometry args={[15.5, 16.5, 0.25, 9]} />
+        <meshStandardMaterial color="#53634f" roughness={1} flatShading />
+      </mesh>
+      <mesh position={[0, 0.52, 0]} receiveShadow>
+        <cylinderGeometry args={[4.4, 4.8, 0.18, 8]} />
+        <meshStandardMaterial color="#5a5360" roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 0.66, 0]} castShadow>
+        <boxGeometry args={[1.8, 0.18, 1.8]} />
+        <meshStandardMaterial color="#b18b67" />
+      </mesh>
+      <mesh position={[0, 1.45, 0]} castShadow>
+        <coneGeometry args={[0.8, 1.5, 6]} />
+        <meshStandardMaterial color="#596b77" flatShading />
+      </mesh>
+      <pointLight position={[0, 3, 0]} color="#f6bd80" intensity={4} distance={12} />
+      {Array.from({ length: 14 }, (_, i) => {
+        const angle = (i / 14) * Math.PI * 2
+        const radius = 12 + (i % 3) * 0.7
+        return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
+      })}
+      {zones.map((zone) => <Portal key={zone.id} zone={zone} active={false} onEnter={onEnter} />)}
+      <Player onNearby={onNearby} />
     </>
+  )
+}
+
+function App() {
+  const [nearby, setNearby] = useState<Zone | null>(null)
+  const [selected, setSelected] = useState<Zone | null>(null)
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === 'e' && nearby && !selected) setSelected(nearby)
+      if (event.key === 'Escape') setSelected(null)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [nearby, selected])
+
+  return (
+    <main className="game-shell">
+      <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
+        <World onNearby={setNearby} onEnter={setSelected} />
+      </Canvas>
+      <header className="topbar">
+        <div className="brand-mark">✦</div>
+        <div><span className="eyebrow">AN EXPLORABLE PORTFOLIO</span><strong>THE REALM OF CREATION</strong></div>
+        <div className="top-status"><i /> WORLD ONLINE</div>
+      </header>
+      <div className="intro-card">
+        <span className="eyebrow">WELCOME, TRAVELLER</span>
+        <h1>A world built<br /><em>from imagination.</em></h1>
+        <p>Explore the places where art, effects and technology come together.</p>
+      </div>
+      <div className="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>ESC</kbd> CLOSE</span></div>
+      {nearby && !selected && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearby.title}</strong><small>Enter this realm</small></div></div>}
+      {selected && <div className="zone-modal">
+        <button className="close-button" onClick={() => setSelected(null)} aria-label="Close">×</button>
+        <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
+        <h2>{selected.title}</h2><p>{selected.detail}</p>
+        <div className="coming-soon">PORTFOLIO CONTENT <span>COMING SOON</span></div>
+        <button className="return-button" onClick={() => setSelected(null)}>RETURN TO THE ISLAND</button>
+      </div>}
+      <footer><span>✦ &nbsp; A PERSONAL CREATIVE UNIVERSE</span><span>PROTOTYPE 01 — THE HUB ISLAND</span></footer>
+    </main>
   )
 }
 
