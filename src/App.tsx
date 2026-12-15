@@ -268,6 +268,40 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
   )
 }
 
+function WebGLFallback() {
+  const [diagnostic, setDiagnostic] = useState('Checking WebGL2 support…')
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas')
+    let gl: WebGL2RenderingContext | null = null
+    try {
+      gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false })
+      if (!gl) {
+        setDiagnostic('WebGL2 context: UNAVAILABLE. The browser or graphics driver is blocking WebGL2.')
+        return
+      }
+      const version = gl.getParameter(gl.VERSION)
+      const shading = gl.getParameter(gl.SHADING_LANGUAGE_VERSION)
+      const debug = gl.getExtension('WEBGL_debug_renderer_info')
+      const renderer = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'Renderer details hidden by browser'
+      const vendor = debug ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL) : 'Vendor details hidden by browser'
+      setDiagnostic('WebGL2 context: AVAILABLE\\n' + version + '\\n' + shading + '\\n' + vendor + ' — ' + renderer)
+      const lose = gl.getExtension('WEBGL_lose_context')
+      lose?.loseContext()
+    } catch (error) {
+      setDiagnostic('WebGL2 test failed: ' + (error instanceof Error ? error.message : String(error)))
+    }
+  }, [])
+
+  return <div className="webgl-fallback">
+    <div>
+      <strong>3D renderer could not start</strong>
+      <p>{diagnostic}</p>
+      <small>If WebGL2 is available here, the failure is inside Three.js renderer setup. If unavailable, it is browser or graphics-driver level.</small>
+    </div>
+  </div>
+}
+
 function App() {
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
@@ -283,7 +317,7 @@ function App() {
 
   return (
     <main className="game-shell">
-      <Canvas camera={{ position: [0, 6, 10], fov: 55, near: 0.1, far: 150 }} dpr={1} gl={{ antialias: false, alpha: false }} fallback={<div className="webgl-fallback">Your browser could not start WebGL. Try enabling hardware acceleration in your browser settings.</div>} onCreated={({ gl, camera, size }) => {
+      <Canvas camera={{ position: [0, 6, 10], fov: 55, near: 0.1, far: 150 }} dpr={1} gl={{ antialias: false, alpha: false }} fallback={<WebGLFallback />} onCreated={({ gl, camera, size }) => {
         gl.domElement.tabIndex = 0
         gl.domElement.style.outline = 'none'
         gl.setPixelRatio(1)
