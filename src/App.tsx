@@ -27,12 +27,8 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
         <cylinderGeometry args={[1.5, 1.7, 0.22, 6]} />
         <meshStandardMaterial color="#34334b" roughness={0.9} />
       </mesh>
-      <Text position={[0, 3.25, 0]} fontSize={0.35} color="#fff4dc" anchorX="center" outlineWidth={0.025} outlineColor="#171729">
-        {zone.title}
-      </Text>
-      <Text position={[0, 2.85, 0]} fontSize={0.19} color={zone.color} anchorX="center">
-        {zone.subtitle}
-      </Text>
+      <Text position={[0, 3.25, 0]} fontSize={0.35} color="#fff4dc" anchorX="center" outlineWidth={0.025} outlineColor="#171729">{zone.title}</Text>
+      <Text position={[0, 2.85, 0]} fontSize={0.19} color={zone.color} anchorX="center">{zone.subtitle}</Text>
       {active && <Text position={[0, -0.25, 0]} fontSize={0.2} color="white" anchorX="center">PRESS E TO EXPLORE</Text>}
       <pointLight position={[0, 2, 0]} color={zone.color} intensity={active ? 8 : 3} distance={7} />
       <mesh position={[0, 0.4, 0]} onClick={() => onEnter(zone)}>
@@ -46,18 +42,9 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
 function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 0.65, 0]} castShadow>
-        <cylinderGeometry args={[0.12, 0.2, 1.3, 6]} />
-        <meshStandardMaterial color="#59404a" />
-      </mesh>
-      <mesh position={[0, 1.55, 0]} castShadow>
-        <coneGeometry args={[0.8, 1.8, 7]} />
-        <meshStandardMaterial color="#315b59" flatShading />
-      </mesh>
-      <mesh position={[0, 2.15, 0]} castShadow>
-        <coneGeometry args={[0.58, 1.35, 7]} />
-        <meshStandardMaterial color="#477568" flatShading />
-      </mesh>
+      <mesh position={[0, 0.65, 0]} castShadow><cylinderGeometry args={[0.12, 0.2, 1.3, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
+      <mesh position={[0, 1.55, 0]} castShadow><coneGeometry args={[0.8, 1.8, 7]} /><meshStandardMaterial color="#315b59" flatShading /></mesh>
+      <mesh position={[0, 2.15, 0]} castShadow><coneGeometry args={[0.58, 1.35, 7]} /><meshStandardMaterial color="#477568" flatShading /></mesh>
     </group>
   )
 }
@@ -66,6 +53,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const player = useRef<THREE.Group>(null!)
   const keys = useRef<Record<string, boolean>>({})
   const yaw = useRef(0)
+  const pitch = useRef(0.48)
   const cameraTarget = useMemo(() => new THREE.Vector3(), [])
   const desiredCamera = useMemo(() => new THREE.Vector3(), [])
   const nearbyId = useRef<string | null>(null)
@@ -74,13 +62,20 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true }
     const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
     const blur = () => { keys.current = {} }
+    const moveCamera = (e: PointerEvent) => {
+      if (e.buttons !== 1) return
+      yaw.current -= e.movementX * 0.005
+      pitch.current = THREE.MathUtils.clamp(pitch.current + e.movementY * 0.003, 0.12, 1.05)
+    }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', blur)
+    window.addEventListener('pointermove', moveCamera)
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', blur)
+      window.removeEventListener('pointermove', moveCamera)
     }
   }, [])
 
@@ -110,10 +105,11 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     }
 
     cameraTarget.set(player.current.position.x, 1.2, player.current.position.z)
+    const radius = 8
     desiredCamera.set(
-      player.current.position.x + Math.sin(yaw.current) * 7,
-      5.2,
-      player.current.position.z + Math.cos(yaw.current) * 7,
+      player.current.position.x + Math.sin(yaw.current) * radius * Math.cos(pitch.current),
+      1.2 + Math.sin(pitch.current) * radius,
+      player.current.position.z + Math.cos(yaw.current) * radius * Math.cos(pitch.current),
     )
     camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * delta))
     camera.lookAt(cameraTarget)
@@ -121,18 +117,9 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
 
   return (
     <group ref={player} position={[0, 0, 1]}>
-      <mesh position={[0, 1.05, 0]} castShadow>
-        <capsuleGeometry args={[0.38, 0.85, 5, 10]} />
-        <meshStandardMaterial color="#e8c49b" roughness={0.75} />
-      </mesh>
-      <mesh position={[0, 1.78, 0]} castShadow>
-        <sphereGeometry args={[0.31, 12, 10]} />
-        <meshStandardMaterial color="#d7a77f" />
-      </mesh>
-      <mesh position={[0, 1.48, -0.08]}>
-        <boxGeometry args={[0.72, 0.12, 0.55]} />
-        <meshStandardMaterial color="#35415c" />
-      </mesh>
+      <mesh position={[0, 1.05, 0]} castShadow><capsuleGeometry args={[0.38, 0.85, 5, 10]} /><meshStandardMaterial color="#e8c49b" roughness={0.75} /></mesh>
+      <mesh position={[0, 1.78, 0]} castShadow><sphereGeometry args={[0.31, 12, 10]} /><meshStandardMaterial color="#d7a77f" /></mesh>
+      <mesh position={[0, 1.48, -0.08]}><boxGeometry args={[0.72, 0.12, 0.55]} /><meshStandardMaterial color="#35415c" /></mesh>
     </group>
   )
 }
@@ -145,26 +132,11 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
       <ambientLight intensity={0.8} color="#9ba9df" />
       <directionalLight position={[-7, 14, 5]} intensity={2.2} color="#ffd9b0" castShadow shadow-mapSize={[1024, 1024]} />
       <Stars radius={75} depth={45} count={1600} factor={3} saturation={0.25} fade speed={0.35} />
-      <mesh position={[0, -0.65, 0]} receiveShadow>
-        <cylinderGeometry args={[17, 13, 2, 9, 1]} />
-        <meshStandardMaterial color="#29394a" roughness={1} flatShading />
-      </mesh>
-      <mesh position={[0, 0.38, 0]} receiveShadow>
-        <cylinderGeometry args={[15.5, 16.5, 0.25, 9]} />
-        <meshStandardMaterial color="#53634f" roughness={1} flatShading />
-      </mesh>
-      <mesh position={[0, 0.52, 0]} receiveShadow>
-        <cylinderGeometry args={[4.4, 4.8, 0.18, 8]} />
-        <meshStandardMaterial color="#5a5360" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 0.66, 0]} castShadow>
-        <boxGeometry args={[1.8, 0.18, 1.8]} />
-        <meshStandardMaterial color="#b18b67" />
-      </mesh>
-      <mesh position={[0, 1.45, 0]} castShadow>
-        <coneGeometry args={[0.8, 1.5, 6]} />
-        <meshStandardMaterial color="#596b77" flatShading />
-      </mesh>
+      <mesh position={[0, -0.65, 0]} receiveShadow><cylinderGeometry args={[17, 13, 2, 9, 1]} /><meshStandardMaterial color="#29394a" roughness={1} flatShading /></mesh>
+      <mesh position={[0, 0.38, 0]} receiveShadow><cylinderGeometry args={[15.5, 16.5, 0.25, 9]} /><meshStandardMaterial color="#53634f" roughness={1} flatShading /></mesh>
+      <mesh position={[0, 0.52, 0]} receiveShadow><cylinderGeometry args={[4.4, 4.8, 0.18, 8]} /><meshStandardMaterial color="#5a5360" roughness={0.95} /></mesh>
+      <mesh position={[0, 0.66, 0]} castShadow><boxGeometry args={[1.8, 0.18, 1.8]} /><meshStandardMaterial color="#b18b67" /></mesh>
+      <mesh position={[0, 1.45, 0]} castShadow><coneGeometry args={[0.8, 1.5, 6]} /><meshStandardMaterial color="#596b77" flatShading /></mesh>
       <pointLight position={[0, 3, 0]} color="#f6bd80" intensity={4} distance={12} />
       {Array.from({ length: 14 }, (_, i) => {
         const angle = (i / 14) * Math.PI * 2
@@ -205,7 +177,7 @@ function App() {
         <h1>A world built<br /><em>from imagination.</em></h1>
         <p>Explore the places where art, effects and technology come together.</p>
       </div>
-      <div className="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>ESC</kbd> CLOSE</span></div>
+      <div className="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>ESC</kbd> CLOSE</span><span><kbd>DRAG</kbd> LOOK AROUND</span></div>
       {nearby && !selected && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearby.title}</strong><small>Enter this realm</small></div></div>}
       {selected && <div className="zone-modal">
         <button className="close-button" onClick={() => setSelected(null)} aria-label="Close">×</button>
