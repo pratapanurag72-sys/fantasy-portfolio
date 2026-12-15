@@ -53,6 +53,11 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
 
 function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const player = useRef<THREE.Group>(null!)
+  const leftArm = useRef<THREE.Group>(null!)
+  const rightArm = useRef<THREE.Group>(null!)
+  const leftLeg = useRef<THREE.Group>(null!)
+  const rightLeg = useRef<THREE.Group>(null!)
+  const cape = useRef<THREE.Group>(null!)
   const keys = useRef<Record<string, boolean>>({})
   const yaw = useRef(0)
   const pitch = useRef(0.48)
@@ -84,6 +89,20 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   useFrame(({ camera }, delta) => {
     if (!player.current) return
     const k = keys.current
+    const isMoving = Boolean(k.w || k.a || k.s || k.d)
+    const stride = isMoving ? Math.sin(performance.now() * 0.012) : 0
+    const blend = 1 - Math.exp(-10 * delta)
+    if (leftArm.current && rightArm.current && leftLeg.current && rightLeg.current) {
+      const swing = isMoving ? stride * 0.48 : 0
+      leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, swing - 0.08, blend)
+      rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, -swing - 0.08, blend)
+      leftLeg.current.rotation.x = THREE.MathUtils.lerp(leftLeg.current.rotation.x, -swing, blend)
+      rightLeg.current.rotation.x = THREE.MathUtils.lerp(rightLeg.current.rotation.x, swing, blend)
+    }
+    if (cape.current) {
+      cape.current.rotation.x = THREE.MathUtils.lerp(cape.current.rotation.x, isMoving ? 0.16 + Math.abs(stride) * 0.12 : 0.04, blend)
+      cape.current.rotation.z = Math.sin(performance.now() * 0.002) * 0.035
+    }
     const forward = Number(k.w) - Number(k.s)
     const sideways = Number(k.d) - Number(k.a)
     const move = new THREE.Vector3(sideways, 0, -forward)
@@ -119,9 +138,56 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
 
   return (
     <group ref={player} position={[0, 0, 1]}>
-      <mesh position={[0, 1.05, 0]} castShadow><capsuleGeometry args={[0.38, 0.85, 5, 10]} /><meshStandardMaterial color="#e8c49b" roughness={0.75} /></mesh>
-      <mesh position={[0, 1.78, 0]} castShadow><sphereGeometry args={[0.31, 12, 10]} /><meshStandardMaterial color="#d7a77f" /></mesh>
-      <mesh position={[0, 1.48, -0.08]}><boxGeometry args={[0.72, 0.12, 0.55]} /><meshStandardMaterial color="#35415c" /></mesh>
+      {/* Hooded low-poly traveller */}
+      <mesh position={[0, 1.12, 0]} castShadow>
+        <capsuleGeometry args={[0.34, 0.62, 4, 7]} />
+        <meshStandardMaterial color="#35415c" roughness={0.88} flatShading />
+      </mesh>
+      <mesh position={[0, 1.18, 0.015]} castShadow>
+        <boxGeometry args={[0.7, 0.12, 0.48]} />
+        <meshStandardMaterial color="#b18b67" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.92, 0.02]}>
+        <boxGeometry args={[0.68, 0.1, 0.5]} />
+        <meshStandardMaterial color="#d2ad70" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 1.9, 0]} castShadow>
+        <sphereGeometry args={[0.29, 9, 7]} />
+        <meshStandardMaterial color="#d7a77f" flatShading />
+      </mesh>
+      <mesh position={[0, 2.03, -0.035]} castShadow>
+        <sphereGeometry args={[0.315, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
+        <meshStandardMaterial color="#263149" flatShading />
+      </mesh>
+      <mesh position={[0, 1.88, 0.255]}>
+        <boxGeometry args={[0.28, 0.09, 0.035]} />
+        <meshStandardMaterial color="#25283a" />
+      </mesh>
+      <mesh position={[-0.105, 1.9, 0.278]}><sphereGeometry args={[0.025, 6, 5]} /><meshBasicMaterial color="#f6d8a4" /></mesh>
+      <mesh position={[0.105, 1.9, 0.278]}><sphereGeometry args={[0.025, 6, 5]} /><meshBasicMaterial color="#f6d8a4" /></mesh>
+      <group ref={cape} position={[0, 1.55, -0.22]}>
+        <mesh position={[0, -0.48, -0.08]} rotation={[0.12, 0, 0]} castShadow>
+          <coneGeometry args={[0.48, 1.15, 5, 1, true]} />
+          <meshStandardMaterial color="#8c4050" side={THREE.DoubleSide} roughness={0.95} flatShading />
+        </mesh>
+      </group>
+      <group ref={leftArm} position={[-0.42, 1.48, 0]}>
+        <mesh position={[0, -0.28, 0]} rotation={[0, 0, -0.12]} castShadow><capsuleGeometry args={[0.13, 0.48, 3, 6]} /><meshStandardMaterial color="#35415c" flatShading /></mesh>
+        <mesh position={[-0.025, -0.57, 0.025]}><sphereGeometry args={[0.13, 7, 5]} /><meshStandardMaterial color="#d7a77f" flatShading /></mesh>
+      </group>
+      <group ref={rightArm} position={[0.42, 1.48, 0]}>
+        <mesh position={[0, -0.28, 0]} rotation={[0, 0, 0.12]} castShadow><capsuleGeometry args={[0.13, 0.48, 3, 6]} /><meshStandardMaterial color="#35415c" flatShading /></mesh>
+        <mesh position={[0.025, -0.57, 0.025]}><sphereGeometry args={[0.13, 7, 5]} /><meshStandardMaterial color="#d7a77f" flatShading /></mesh>
+      </group>
+      <group ref={leftLeg} position={[-0.19, 0.72, 0]}>
+        <mesh position={[0, -0.27, 0]} castShadow><capsuleGeometry args={[0.15, 0.42, 3, 6]} /><meshStandardMaterial color="#57445a" flatShading /></mesh>
+        <mesh position={[0, -0.52, 0.1]}><boxGeometry args={[0.3, 0.17, 0.48]} /><meshStandardMaterial color="#302d3d" /></mesh>
+      </group>
+      <group ref={rightLeg} position={[0.19, 0.72, 0]}>
+        <mesh position={[0, -0.27, 0]} castShadow><capsuleGeometry args={[0.15, 0.42, 3, 6]} /><meshStandardMaterial color="#57445a" flatShading /></mesh>
+        <mesh position={[0, -0.52, 0.1]}><boxGeometry args={[0.3, 0.17, 0.48]} /><meshStandardMaterial color="#302d3d" /></mesh>
+      </group>
+      <mesh position={[0.34, 1.35, -0.25]} castShadow><boxGeometry args={[0.28, 0.42, 0.22]} /><meshStandardMaterial color="#a47750" roughness={1} /></mesh>
     </group>
   )
 }
