@@ -68,6 +68,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const cameraTarget = useMemo(() => new THREE.Vector3(), [])
   const desiredCamera = useMemo(() => new THREE.Vector3(), [])
   const nearbyId = useRef<string | null>(null)
+  const cameraNeedsSnap = useRef(true)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -79,7 +80,8 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       }
     }
     const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
-    const blur = () => { keys.current = {} }
+    const clearInput = () => { keys.current = {}; jumpRequested.current = false }
+    const resume = () => { clearInput(); cameraNeedsSnap.current = true }
     const moveCamera = (e: PointerEvent) => {
       if (e.buttons !== 1) return
       yaw.current -= e.movementX * 0.005
@@ -87,18 +89,24 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
-    window.addEventListener('blur', blur)
+    window.addEventListener('blur', clearInput)
+    window.addEventListener('focus', resume)
+    document.addEventListener('visibilitychange', resume)
     window.addEventListener('pointermove', moveCamera)
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', blur)
+      window.removeEventListener('blur', clearInput)
+      window.removeEventListener('focus', resume)
+      document.removeEventListener('visibilitychange', resume)
       window.removeEventListener('pointermove', moveCamera)
     }
   }, [])
 
   useFrame(({ camera, clock }, delta) => {
     if (!player.current || !visual.current) return
+    // Keep movement and camera response stable after a background-tab pause.
+    const frameDelta = Math.min(Math.max(delta, 1 / 120), 1 / 30)
     const k = keys.current
     const grounded = player.current.position.y <= 0.001
     if (jumpRequested.current) {
@@ -106,8 +114,8 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       jumpRequested.current = false
     }
     const wasAirborne = !grounded
-    verticalVelocity.current -= 19 * delta
-    player.current.position.y = Math.max(0, player.current.position.y + verticalVelocity.current * delta)
+    verticalVelocity.current -= 19 * frameDelta
+    player.current.position.y = Math.max(0, player.current.position.y + verticalVelocity.current * frameDelta)
     if (player.current.position.y === 0 && verticalVelocity.current < 0) {
       if (wasAirborne) landingPulse.current = 1
       verticalVelocity.current = 0
@@ -118,9 +126,9 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     visual.current.position.y = idleBob
     const squashTarget = landingPulse.current
     visual.current.scale.set(1 + squashTarget * 0.07, 1 - squashTarget * 0.12, 1 + squashTarget * 0.07)
-    landingPulse.current = Math.max(0, landingPulse.current - delta * 5.5)
+    landingPulse.current = Math.max(0, landingPulse.current - frameDelta * 5.5)
     const stride = isMoving && !isAirborne ? Math.sin(clock.elapsedTime * 11) : 0
-    const blend = 1 - Math.exp(-10 * delta)
+    const blend = 1 - Math.exp(-10 * frameDelta)
     if (leftArm.current && rightArm.current && leftLeg.current && rightLeg.current) {
       const swing = isMoving && !isAirborne ? stride * 0.48 : 0
       leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, swing - 0.08, blend)
@@ -137,7 +145,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     const move = new THREE.Vector3(sideways, 0, -forward)
     if (move.lengthSq() > 0) {
       move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
-      player.current.position.addScaledVector(move, Math.min(delta, 0.05) * 5.2)
+      player.current.position.addScaledVector(move, frameDelta * 5.2)
       player.current.rotation.y = Math.atan2(move.x, move.z)
     }
     player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -13, 13)
@@ -161,7 +169,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       1.2 + Math.sin(pitch.current) * radius,
       player.current.position.z + Math.cos(yaw.current) * radius * Math.cos(pitch.current),
     )
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * delta))
+    if (cameraNeedsSnap.current) { camera.position.copy(desiredCamera); cameraNeedsSnap.current = false }\n    else camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * frameDelta))
     camera.lookAt(cameraTarget)
   })
 
