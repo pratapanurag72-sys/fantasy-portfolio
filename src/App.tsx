@@ -272,9 +272,13 @@ function App() {
 
   return (
     <main className="game-shell">
-      <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]} onCreated={({ gl }) => {
+      <Canvas camera={{ position: [0, 6, 10], fov: 55, near: 0.1, far: 150 }} dpr={1} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} fallback={<div className="webgl-fallback">Your browser could not start WebGL. Try enabling hardware acceleration in your browser settings.</div>} onCreated={({ gl, camera, size }) => {
         gl.domElement.tabIndex = 0
         gl.domElement.style.outline = 'none'
+        gl.setPixelRatio(1)
+        camera.position.set(0, 6, 10)
+        camera.lookAt(0, 1, 0)
+        console.info('[Realm] WebGL ready', gl.getContext().getParameter(gl.getContext().VERSION), size.width, size.height)
         gl.domElement.addEventListener('pointerdown', () => gl.domElement.focus())
       }}>
         <World onNearby={setNearby} onEnter={setSelected} />
