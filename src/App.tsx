@@ -283,7 +283,7 @@ function App() {
 
   return (
     <main className="game-shell">
-      <Canvas camera={{ position: [0, 6, 10], fov: 55, near: 0.1, far: 150 }} dpr={1} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }} fallback={<div className="webgl-fallback">Your browser could not start WebGL. Try enabling hardware acceleration in your browser settings.</div>} onCreated={({ gl, camera, size }) => {
+      <Canvas camera={{ position: [0, 6, 10], fov: 55, near: 0.1, far: 150 }} dpr={1} gl={{ antialias: false, alpha: false }} fallback={<div className="webgl-fallback">Your browser could not start WebGL. Try enabling hardware acceleration in your browser settings.</div>} onCreated={({ gl, camera, size }) => {
         gl.domElement.tabIndex = 0
         gl.domElement.style.outline = 'none'
         gl.setPixelRatio(1)
