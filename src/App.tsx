@@ -237,6 +237,17 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
     <>
       <color attach="background" args={['#090d20']} />
       <fog attach="fog" args={['#10172c', 19, 43]} />
+      {/* TEMPORARY WEBGL DIAGNOSTIC: remove after rendering is confirmed */}
+      <group position={[0, 4.2, -1]}>
+        <mesh>
+          <boxGeometry args={[2.2, 2.2, 2.2]} />
+          <meshBasicMaterial color="#ff00dd" wireframe={false} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 1.65, 0]}>
+          <sphereGeometry args={[0.48, 16, 12]} />
+          <meshBasicMaterial color="#00ff66" toneMapped={false} />
+        </mesh>
+      </group>
       <ambientLight intensity={0.8} color="#9ba9df" />
       <directionalLight position={[-7, 14, 5]} intensity={2.2} color="#ffd9b0" castShadow shadow-mapSize={[1024, 1024]} />
       <Stars radius={75} depth={45} count={1600} factor={3} saturation={0.25} fade speed={0.35} />
