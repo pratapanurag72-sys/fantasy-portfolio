@@ -169,7 +169,8 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       1.2 + Math.sin(pitch.current) * radius,
       player.current.position.z + Math.cos(yaw.current) * radius * Math.cos(pitch.current),
     )
-    if (cameraNeedsSnap.current) { camera.position.copy(desiredCamera); cameraNeedsSnap.current = false }\n    else camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * frameDelta))
+    if (cameraNeedsSnap.current) { camera.position.copy(desiredCamera); cameraNeedsSnap.current = false }
+    else camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * frameDelta))
     camera.lookAt(cameraTarget)
   })
 
