@@ -53,6 +53,10 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
 
 function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const player = useRef<THREE.Group>(null!)
+  const visual = useRef<THREE.Group>(null!)
+  const verticalVelocity = useRef(0)
+  const jumpRequested = useRef(false)
+  const landingPulse = useRef(0)
   const leftArm = useRef<THREE.Group>(null!)
   const rightArm = useRef<THREE.Group>(null!)
   const leftLeg = useRef<THREE.Group>(null!)
@@ -66,7 +70,14 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const nearbyId = useRef<string | null>(null)
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true }
+    const down = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase()
+      keys.current[key] = true
+      if (key === ' ' || key === 'space') {
+        e.preventDefault()
+        if (!e.repeat) jumpRequested.current = true
+      }
+    }
     const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
     const blur = () => { keys.current = {} }
     const moveCamera = (e: PointerEvent) => {
@@ -86,22 +97,40 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     }
   }, [])
 
-  useFrame(({ camera }, delta) => {
-    if (!player.current) return
+  useFrame(({ camera, clock }, delta) => {
+    if (!player.current || !visual.current) return
     const k = keys.current
+    const grounded = player.current.position.y <= 0.001
+    if (jumpRequested.current) {
+      if (grounded) verticalVelocity.current = 7.2
+      jumpRequested.current = false
+    }
+    const wasAirborne = !grounded
+    verticalVelocity.current -= 19 * delta
+    player.current.position.y = Math.max(0, player.current.position.y + verticalVelocity.current * delta)
+    if (player.current.position.y === 0 && verticalVelocity.current < 0) {
+      if (wasAirborne) landingPulse.current = 1
+      verticalVelocity.current = 0
+    }
+    const isAirborne = player.current.position.y > 0.001
     const isMoving = Boolean(k.w || k.a || k.s || k.d)
-    const stride = isMoving ? Math.sin(performance.now() * 0.012) : 0
+    const idleBob = !isMoving && !isAirborne ? Math.sin(clock.elapsedTime * 2.2) * 0.025 : 0
+    visual.current.position.y = idleBob
+    const squashTarget = landingPulse.current
+    visual.current.scale.set(1 + squashTarget * 0.07, 1 - squashTarget * 0.12, 1 + squashTarget * 0.07)
+    landingPulse.current = Math.max(0, landingPulse.current - delta * 5.5)
+    const stride = isMoving && !isAirborne ? Math.sin(clock.elapsedTime * 11) : 0
     const blend = 1 - Math.exp(-10 * delta)
     if (leftArm.current && rightArm.current && leftLeg.current && rightLeg.current) {
-      const swing = isMoving ? stride * 0.48 : 0
+      const swing = isMoving && !isAirborne ? stride * 0.48 : 0
       leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, swing - 0.08, blend)
       rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, -swing - 0.08, blend)
       leftLeg.current.rotation.x = THREE.MathUtils.lerp(leftLeg.current.rotation.x, -swing, blend)
       rightLeg.current.rotation.x = THREE.MathUtils.lerp(rightLeg.current.rotation.x, swing, blend)
     }
     if (cape.current) {
-      cape.current.rotation.x = THREE.MathUtils.lerp(cape.current.rotation.x, isMoving ? 0.16 + Math.abs(stride) * 0.12 : 0.04, blend)
-      cape.current.rotation.z = Math.sin(performance.now() * 0.002) * 0.035
+      cape.current.rotation.x = THREE.MathUtils.lerp(cape.current.rotation.x, isAirborne ? -0.12 : isMoving ? 0.16 + Math.abs(stride) * 0.12 : 0.04, blend)
+      cape.current.rotation.z = Math.sin(clock.elapsedTime * 1.8) * 0.035
     }
     const forward = Number(k.w) - Number(k.s)
     const sideways = Number(k.d) - Number(k.a)
@@ -138,6 +167,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
 
   return (
     <group ref={player} position={[0, 0, 1]}>
+      <group ref={visual}>
       {/* Hooded low-poly traveller */}
       <mesh position={[0, 1.12, 0]} castShadow>
         <capsuleGeometry args={[0.34, 0.62, 4, 7]} />
@@ -188,6 +218,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
         <mesh position={[0, -0.52, 0.1]}><boxGeometry args={[0.3, 0.17, 0.48]} /><meshStandardMaterial color="#302d3d" /></mesh>
       </group>
       <mesh position={[0.34, 1.35, -0.25]} castShadow><boxGeometry args={[0.28, 0.42, 0.22]} /><meshStandardMaterial color="#a47750" roughness={1} /></mesh>
+      </group>
     </group>
   )
 }
