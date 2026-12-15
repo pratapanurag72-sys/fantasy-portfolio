@@ -7,7 +7,7 @@ import './App.css'
 type Zone = { id: string; title: string; subtitle: string; color: string; position: [number, number, number]; detail: string }
 
 const zones: Zone[] = [
-  { id: 'workshop', title: 'THE MAKER’S WORKSHOP', subtitle: '3D • BLENDER', color: '#f2ad63', position: [-8, 0, -5], detail: 'A place for 3D worlds, models, materials and the craft of building scenes.' },
+  { id: 'workshop', title: 'THE MAKER’S WORKSHOP', subtitle: '3D CREATION', color: '#f2ad63', position: [-8, 0, -5], detail: 'A place for 3D worlds, models, materials and the craft of building scenes.' },
   { id: 'arena', title: 'THE ELEMENTAL ARENA', subtitle: 'VFX • SIMULATIONS', color: '#73d8ee', position: [8, 0, -5], detail: 'Experiments in visual effects, procedural systems, lighting and simulations.' },
   { id: 'village', title: 'THE ARTIST’S VILLAGE', subtitle: 'EDITING • MOTION', color: '#d69cff', position: [0, 0, 9], detail: 'Stories shaped through editing, animation, sound and motion design.' },
 ]
