@@ -51,7 +51,7 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   )
 }
 
-function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
+function Player({ onNearby, onFrameReady }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void }) {
   const player = useRef<THREE.Group>(null!)
   const visual = useRef<THREE.Group>(null!)
   const verticalVelocity = useRef(0)
@@ -68,6 +68,8 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const cameraTarget = useMemo(() => new THREE.Vector3(), [])
   const desiredCamera = useMemo(() => new THREE.Vector3(), [])
   const nearbyId = useRef<string | null>(null)
+  const readyFrames = useRef(0)
+  const hasReportedReady = useRef(false)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -86,7 +88,13 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       if (code.startsWith('key')) keys.current[code.slice(3)] = false
     }
     const clearInput = () => { keys.current = {}; jumpRequested.current = false }
-    const resume = clearInput
+    const resume = () => {
+      clearInput()
+      if (document.visibilityState === 'visible') {
+        readyFrames.current = 0
+        hasReportedReady.current = false
+      }
+    }
     const moveCamera = (e: PointerEvent) => {
       if (e.buttons !== 1) return
       yaw.current -= e.movementX * 0.005
@@ -112,6 +120,13 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     if (!player.current || !visual.current) return
     // Keep movement and camera response stable after a background-tab pause.
     const frameDelta = Math.min(delta, 0.05)
+    if (!hasReportedReady.current && document.visibilityState === 'visible') {
+      readyFrames.current += 1
+      if (readyFrames.current >= 3) {
+        hasReportedReady.current = true
+        onFrameReady()
+      }
+    }
     const k = keys.current
     const grounded = player.current.position.y <= 0.001
     if (jumpRequested.current) {
@@ -238,7 +253,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   )
 }
 
-function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void }) {
+function World({ onNearby, onEnter, onFrameReady }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void }) {
   return (
     <>
       <color attach="background" args={['#090d20']} />
@@ -258,7 +273,7 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
         return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
       })}
       {zones.map((zone) => <Portal key={zone.id} zone={zone} active={false} onEnter={onEnter} />)}
-      <Player onNearby={onNearby} />
+      <Player onNearby={onNearby} onFrameReady={onFrameReady} />
     </>
   )
 }
@@ -266,6 +281,15 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
 function App() {
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') setIsLoading(true)
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => document.removeEventListener('visibilitychange', handleVisibility)
+  }, [])
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -279,8 +303,17 @@ function App() {
   return (
     <main className="game-shell">
       <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
-        <World onNearby={setNearby} onEnter={setSelected} />
+        <World onNearby={setNearby} onEnter={setSelected} onFrameReady={() => setIsLoading(false)} />
       </Canvas>
+      <div className={`loading-screen${isLoading ? ' is-visible' : ''}`} aria-live="polite" aria-hidden={!isLoading}>
+        <div className="loading-content">
+          <div className="loading-sigil">✦</div>
+          <span className="eyebrow">THE REALM OF CREATION</span>
+          <strong>{isLoading ? 'RESTORING THE REALM' : 'THE WORLD IS READY'}</strong>
+          <div className="loading-track"><i /></div>
+          <small>Gathering the light…</small>
+        </div>
+      </div>
       <header className="topbar">
         <div className="brand-mark">✦</div>
         <div><span className="eyebrow">AN EXPLORABLE PORTFOLIO</span><strong>THE REALM OF CREATION</strong></div>
