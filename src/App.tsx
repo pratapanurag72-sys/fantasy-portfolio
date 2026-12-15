@@ -63,6 +63,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const rightLeg = useRef<THREE.Group>(null!)
   const cape = useRef<THREE.Group>(null!)
   const keys = useRef<Record<string, boolean>>({})
+  const horizontalVelocity = useRef(new THREE.Vector3())
   const yaw = useRef(0)
   const pitch = useRef(0.48)
   const cameraTarget = useMemo(() => new THREE.Vector3(), [])
@@ -72,27 +73,28 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase()
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright', ' '].includes(key)) e.preventDefault()
       keys.current[key] = true
-      if (key === ' ' || key === 'space') {
-        e.preventDefault()
-        if (!e.repeat) jumpRequested.current = true
-      }
+      if (key === ' ' && !e.repeat) jumpRequested.current = true
     }
     const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
-    const blur = () => { keys.current = {} }
+    const blur = () => { keys.current = {}; horizontalVelocity.current.set(0, 0, 0) }
+    const visibility = () => { if (document.hidden) blur() }
     const moveCamera = (e: PointerEvent) => {
       if (e.buttons !== 1) return
       yaw.current -= e.movementX * 0.005
       pitch.current = THREE.MathUtils.clamp(pitch.current + e.movementY * 0.003, 0.12, 1.05)
     }
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
+    window.addEventListener('keydown', down, { capture: true })
+    window.addEventListener('keyup', up, { capture: true })
     window.addEventListener('blur', blur)
+    document.addEventListener('visibilitychange', visibility)
     window.addEventListener('pointermove', moveCamera)
     return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
+      window.removeEventListener('keydown', down, { capture: true })
+      window.removeEventListener('keyup', up, { capture: true })
       window.removeEventListener('blur', blur)
+      document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pointermove', moveCamera)
     }
   }, [])
@@ -113,7 +115,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       verticalVelocity.current = 0
     }
     const isAirborne = player.current.position.y > 0.001
-    const isMoving = Boolean(k.w || k.a || k.s || k.d)
+    const isMoving = horizontalVelocity.current.lengthSq() > 0.04 || Boolean(k.w || k.a || k.s || k.d)
     const idleBob = !isMoving && !isAirborne ? Math.sin(clock.elapsedTime * 2.2) * 0.025 : 0
     visual.current.position.y = idleBob
     const squashTarget = landingPulse.current
@@ -132,13 +134,20 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       cape.current.rotation.x = THREE.MathUtils.lerp(cape.current.rotation.x, isAirborne ? -0.12 : isMoving ? 0.16 + Math.abs(stride) * 0.12 : 0.04, blend)
       cape.current.rotation.z = Math.sin(clock.elapsedTime * 1.8) * 0.035
     }
-    const forward = Number(k.w) - Number(k.s)
-    const sideways = Number(k.d) - Number(k.a)
-    const move = new THREE.Vector3(sideways, 0, -forward)
-    if (move.lengthSq() > 0) {
-      move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
-      player.current.position.addScaledVector(move, Math.min(delta, 0.05) * 5.2)
-      player.current.rotation.y = Math.atan2(move.x, move.z)
+    const forward = Number(k.w || k.arrowup) - Number(k.s || k.arrowdown)
+    const sideways = Number(k.d || k.arrowright) - Number(k.a || k.arrowleft)
+    const input = new THREE.Vector3(sideways, 0, -forward)
+    if (input.lengthSq() > 1) input.normalize()
+    input.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
+    const targetSpeed = input.lengthSq() > 0 ? 5.8 : 0
+    const acceleration = input.lengthSq() > 0 ? 24 : 18
+    horizontalVelocity.current.lerp(input.multiplyScalar(targetSpeed), 1 - Math.exp(-acceleration * delta))
+    if (horizontalVelocity.current.lengthSq() < 0.0025 && targetSpeed === 0) horizontalVelocity.current.set(0, 0, 0)
+    player.current.position.addScaledVector(horizontalVelocity.current, Math.min(delta, 0.05))
+    if (horizontalVelocity.current.lengthSq() > 0.04) {
+      const targetRotation = Math.atan2(horizontalVelocity.current.x, horizontalVelocity.current.z)
+      const angleDiff = THREE.MathUtils.euclideanModulo(targetRotation - player.current.rotation.y + Math.PI, Math.PI * 2) - Math.PI
+      player.current.rotation.y += angleDiff * (1 - Math.exp(-14 * delta))
     }
     player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -13, 13)
     player.current.position.z = THREE.MathUtils.clamp(player.current.position.z, -12, 13)
@@ -263,7 +272,11 @@ function App() {
 
   return (
     <main className="game-shell">
-      <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
+      <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]} onCreated={({ gl }) => {
+        gl.domElement.tabIndex = 0
+        gl.domElement.style.outline = 'none'
+        gl.domElement.addEventListener('pointerdown', () => gl.domElement.focus())
+      }}>
         <World onNearby={setNearby} onEnter={setSelected} />
       </Canvas>
       <header className="topbar">
