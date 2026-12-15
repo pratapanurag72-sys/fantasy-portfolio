@@ -63,7 +63,6 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const rightLeg = useRef<THREE.Group>(null!)
   const cape = useRef<THREE.Group>(null!)
   const keys = useRef<Record<string, boolean>>({})
-  const horizontalVelocity = useRef(new THREE.Vector3())
   const yaw = useRef(0)
   const pitch = useRef(0.48)
   const cameraTarget = useMemo(() => new THREE.Vector3(), [])
@@ -73,28 +72,27 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase()
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright', ' '].includes(key)) e.preventDefault()
       keys.current[key] = true
-      if (key === ' ' && !e.repeat) jumpRequested.current = true
+      if (key === ' ' || key === 'space') {
+        e.preventDefault()
+        if (!e.repeat) jumpRequested.current = true
+      }
     }
     const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
-    const blur = () => { keys.current = {}; horizontalVelocity.current.set(0, 0, 0) }
-    const visibility = () => { if (document.hidden) blur() }
+    const blur = () => { keys.current = {} }
     const moveCamera = (e: PointerEvent) => {
       if (e.buttons !== 1) return
       yaw.current -= e.movementX * 0.005
       pitch.current = THREE.MathUtils.clamp(pitch.current + e.movementY * 0.003, 0.12, 1.05)
     }
-    window.addEventListener('keydown', down, { capture: true })
-    window.addEventListener('keyup', up, { capture: true })
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
     window.addEventListener('blur', blur)
-    document.addEventListener('visibilitychange', visibility)
     window.addEventListener('pointermove', moveCamera)
     return () => {
-      window.removeEventListener('keydown', down, { capture: true })
-      window.removeEventListener('keyup', up, { capture: true })
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
       window.removeEventListener('blur', blur)
-      document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pointermove', moveCamera)
     }
   }, [])
@@ -115,7 +113,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       verticalVelocity.current = 0
     }
     const isAirborne = player.current.position.y > 0.001
-    const isMoving = horizontalVelocity.current.lengthSq() > 0.04 || Boolean(k.w || k.a || k.s || k.d)
+    const isMoving = Boolean(k.w || k.a || k.s || k.d)
     const idleBob = !isMoving && !isAirborne ? Math.sin(clock.elapsedTime * 2.2) * 0.025 : 0
     visual.current.position.y = idleBob
     const squashTarget = landingPulse.current
@@ -134,20 +132,13 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       cape.current.rotation.x = THREE.MathUtils.lerp(cape.current.rotation.x, isAirborne ? -0.12 : isMoving ? 0.16 + Math.abs(stride) * 0.12 : 0.04, blend)
       cape.current.rotation.z = Math.sin(clock.elapsedTime * 1.8) * 0.035
     }
-    const forward = Number(k.w || k.arrowup) - Number(k.s || k.arrowdown)
-    const sideways = Number(k.d || k.arrowright) - Number(k.a || k.arrowleft)
-    const input = new THREE.Vector3(sideways, 0, -forward)
-    if (input.lengthSq() > 1) input.normalize()
-    input.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
-    const targetSpeed = input.lengthSq() > 0 ? 5.8 : 0
-    const acceleration = input.lengthSq() > 0 ? 24 : 18
-    horizontalVelocity.current.lerp(input.multiplyScalar(targetSpeed), 1 - Math.exp(-acceleration * delta))
-    if (horizontalVelocity.current.lengthSq() < 0.0025 && targetSpeed === 0) horizontalVelocity.current.set(0, 0, 0)
-    player.current.position.addScaledVector(horizontalVelocity.current, Math.min(delta, 0.05))
-    if (horizontalVelocity.current.lengthSq() > 0.04) {
-      const targetRotation = Math.atan2(horizontalVelocity.current.x, horizontalVelocity.current.z)
-      const angleDiff = THREE.MathUtils.euclideanModulo(targetRotation - player.current.rotation.y + Math.PI, Math.PI * 2) - Math.PI
-      player.current.rotation.y += angleDiff * (1 - Math.exp(-14 * delta))
+    const forward = Number(k.w) - Number(k.s)
+    const sideways = Number(k.d) - Number(k.a)
+    const move = new THREE.Vector3(sideways, 0, -forward)
+    if (move.lengthSq() > 0) {
+      move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
+      player.current.position.addScaledVector(move, Math.min(delta, 0.05) * 5.2)
+      player.current.rotation.y = Math.atan2(move.x, move.z)
     }
     player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -13, 13)
     player.current.position.z = THREE.MathUtils.clamp(player.current.position.z, -12, 13)
@@ -237,17 +228,6 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
     <>
       <color attach="background" args={['#090d20']} />
       <fog attach="fog" args={['#10172c', 19, 43]} />
-      {/* TEMPORARY WEBGL DIAGNOSTIC: remove after rendering is confirmed */}
-      <group position={[0, 4.2, -1]}>
-        <mesh>
-          <boxGeometry args={[2.2, 2.2, 2.2]} />
-          <meshBasicMaterial color="#ff00dd" wireframe={false} toneMapped={false} />
-        </mesh>
-        <mesh position={[0, 1.65, 0]}>
-          <sphereGeometry args={[0.48, 16, 12]} />
-          <meshBasicMaterial color="#00ff66" toneMapped={false} />
-        </mesh>
-      </group>
       <ambientLight intensity={0.8} color="#9ba9df" />
       <directionalLight position={[-7, 14, 5]} intensity={2.2} color="#ffd9b0" castShadow shadow-mapSize={[1024, 1024]} />
       <Stars radius={75} depth={45} count={1600} factor={3} saturation={0.25} fade speed={0.35} />
@@ -268,43 +248,6 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
   )
 }
 
-function WebGLFallback() {
-  const [diagnostic, setDiagnostic] = useState('Testing Three.js WebGLRenderer…')
-
-  useEffect(() => {
-    let renderer: THREE.WebGLRenderer | null = null
-    try {
-      const canvas = document.createElement('canvas')
-      renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: false,
-        alpha: false,
-        powerPreference: 'default',
-        failIfMajorPerformanceCaveat: false,
-      })
-      renderer.setSize(8, 8, false)
-      const gl = renderer.getContext()
-      const version = gl.getParameter(gl.VERSION)
-      const debug = gl.getExtension('WEBGL_debug_renderer_info')
-      const gpu = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'GPU details hidden'
-      setDiagnostic('Three.js WebGLRenderer: SUCCESS\\n' + version + '\\n' + gpu + '\\nThe GPU and Three.js can create a renderer. The failure is likely in React Three Fiber Canvas initialization.')
-    } catch (error) {
-      setDiagnostic('Three.js WebGLRenderer: FAILED\\n' + (error instanceof Error ? error.name + ': ' + error.message : String(error)))
-      console.error('[Realm] Three.js renderer diagnostic failed', error)
-    } finally {
-      renderer?.dispose()
-    }
-  }, [])
-
-  return <div className="webgl-fallback">
-    <div>
-      <strong>3D renderer could not start</strong>
-      <p style={{ whiteSpace: 'pre-line' }}>{diagnostic}</p>
-      <small>This test initializes Three.js directly, separately from React Three Fiber.</small>
-    </div>
-  </div>
-}
-
 function App() {
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
@@ -320,15 +263,7 @@ function App() {
 
   return (
     <main className="game-shell">
-      <Canvas camera={{ position: [0, 6, 10], fov: 55, near: 0.1, far: 150 }} dpr={1} gl={{ antialias: false, alpha: false }} fallback={<WebGLFallback />} onCreated={({ gl, camera, size }) => {
-        gl.domElement.tabIndex = 0
-        gl.domElement.style.outline = 'none'
-        gl.setPixelRatio(1)
-        camera.position.set(0, 6, 10)
-        camera.lookAt(0, 1, 0)
-        console.info('[Realm] WebGL ready', gl.getContext().getParameter(gl.getContext().VERSION), size.width, size.height)
-        gl.domElement.addEventListener('pointerdown', () => gl.domElement.focus())
-      }}>
+      <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
         <World onNearby={setNearby} onEnter={setSelected} />
       </Canvas>
       <header className="topbar">
