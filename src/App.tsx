@@ -329,33 +329,7 @@ function App() {
         console.info('[Realm] WebGL ready', gl.getContext().getParameter(gl.getContext().VERSION), size.width, size.height)
         gl.domElement.addEventListener('pointerdown', () => gl.domElement.focus())
       }}>
-        <color attach="background" args={['#090d20']} />
-        <fog attach="fog" args={['#10172c', 25, 60]} />
-        <ambientLight intensity={0.9} />
-        <directionalLight position={[-7, 14, 5]} intensity={1.8} color="#ffd9b0" />
-        {/* Core island geometry test: deliberately no Drei text, stars, player, or portals yet. */}
-        <mesh position={[0, -0.65, 0]}>
-          <cylinderGeometry args={[17, 13, 2, 9, 1]} />
-          <meshStandardMaterial color="#29394a" roughness={1} flatShading />
-        </mesh>
-        <mesh position={[0, 0.38, 0]}>
-          <cylinderGeometry args={[15.5, 16.5, 0.25, 9]} />
-          <meshStandardMaterial color="#53634f" roughness={1} flatShading />
-        </mesh>
-        <mesh position={[0, 0.52, 0]}>
-          <cylinderGeometry args={[4.4, 4.8, 0.18, 8]} />
-          <meshStandardMaterial color="#5a5360" roughness={0.95} />
-        </mesh>
-        <mesh position={[0, 1.35, 0]}>
-          <coneGeometry args={[0.8, 1.5, 6]} />
-          <meshStandardMaterial color="#596b77" flatShading />
-        </mesh>
-        {Array.from({ length: 14 }, (_, i) => {
-          const angle = (i / 14) * Math.PI * 2
-          const radius = 12 + (i % 3) * 0.7
-          return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
-        })}
-        <Player onNearby={setNearby} />
+        <World onNearby={setNearby} onEnter={setSelected} />
       </Canvas>
       <header className="topbar">
         <div className="brand-mark">✦</div>
