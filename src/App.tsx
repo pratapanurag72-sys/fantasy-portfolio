@@ -68,20 +68,25 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   const cameraTarget = useMemo(() => new THREE.Vector3(), [])
   const desiredCamera = useMemo(() => new THREE.Vector3(), [])
   const nearbyId = useRef<string | null>(null)
-  const cameraNeedsSnap = useRef(true)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase()
+      const code = e.code.toLowerCase()
+      if (code === 'keyw' || code === 'keya' || code === 'keys' || code === 'keyd') keys.current[code.slice(3)] = true
       keys.current[key] = true
-      if (key === ' ' || key === 'space') {
+      if (key === ' ' || code === 'space') {
         e.preventDefault()
         if (!e.repeat) jumpRequested.current = true
       }
     }
-    const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
+    const up = (e: KeyboardEvent) => {
+      keys.current[e.key.toLowerCase()] = false
+      const code = e.code.toLowerCase()
+      if (code.startsWith('key')) keys.current[code.slice(3)] = false
+    }
     const clearInput = () => { keys.current = {}; jumpRequested.current = false }
-    const resume = () => { clearInput(); cameraNeedsSnap.current = true }
+    const resume = clearInput
     const moveCamera = (e: PointerEvent) => {
       if (e.buttons !== 1) return
       yaw.current -= e.movementX * 0.005
@@ -106,7 +111,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
   useFrame(({ camera, clock }, delta) => {
     if (!player.current || !visual.current) return
     // Keep movement and camera response stable after a background-tab pause.
-    const frameDelta = Math.min(Math.max(delta, 1 / 120), 1 / 30)
+    const frameDelta = Math.min(delta, 0.05)
     const k = keys.current
     const grounded = player.current.position.y <= 0.001
     if (jumpRequested.current) {
@@ -145,7 +150,9 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
     const move = new THREE.Vector3(sideways, 0, -forward)
     if (move.lengthSq() > 0) {
       move.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw.current)
-      player.current.position.addScaledVector(move, frameDelta * 5.2)
+      // Apply movement directly in world space; keep it independent of animation blending.
+      player.current.position.x += move.x * frameDelta * 6.5
+      player.current.position.z += move.z * frameDelta * 6.5
       player.current.rotation.y = Math.atan2(move.x, move.z)
     }
     player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -13, 13)
@@ -169,8 +176,7 @@ function Player({ onNearby }: { onNearby: (zone: Zone | null) => void }) {
       1.2 + Math.sin(pitch.current) * radius,
       player.current.position.z + Math.cos(yaw.current) * radius * Math.cos(pitch.current),
     )
-    if (cameraNeedsSnap.current) { camera.position.copy(desiredCamera); cameraNeedsSnap.current = false }
-    else camera.position.lerp(desiredCamera, 1 - Math.exp(-4 * frameDelta))
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-8 * frameDelta))
     camera.lookAt(cameraTarget)
   })
 
