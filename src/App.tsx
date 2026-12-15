@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Stars, Text } from '@react-three/drei'
+import { Billboard, Stars, Text } from '@react-three/drei'
 import * as THREE from 'three'
 import './App.css'
 
@@ -27,8 +27,10 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
         <cylinderGeometry args={[1.5, 1.7, 0.22, 6]} />
         <meshStandardMaterial color="#34334b" roughness={0.9} />
       </mesh>
-      <Text position={[0, 3.25, 0]} fontSize={0.35} color="#fff4dc" anchorX="center" outlineWidth={0.025} outlineColor="#171729">{zone.title}</Text>
-      <Text position={[0, 2.85, 0]} fontSize={0.19} color={zone.color} anchorX="center">{zone.subtitle}</Text>
+      <Billboard position={[0, 3.75, 0]} follow lockX={false} lockY={false} lockZ={false}>
+        <Text position={[0, 0.12, 0]} fontSize={0.35} color="#fff4dc" anchorX="center" outlineWidth={0.025} outlineColor="#171729">{zone.title}</Text>
+        <Text position={[0, -0.28, 0]} fontSize={0.19} color={zone.color} anchorX="center">{zone.subtitle}</Text>
+      </Billboard>
       {active && <Text position={[0, -0.25, 0]} fontSize={0.2} color="white" anchorX="center">PRESS E TO EXPLORE</Text>}
       <pointLight position={[0, 2, 0]} color={zone.color} intensity={active ? 8 : 3} distance={7} />
       <mesh position={[0, 0.4, 0]} onClick={() => onEnter(zone)}>
