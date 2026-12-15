@@ -329,7 +329,20 @@ function App() {
         console.info('[Realm] WebGL ready', gl.getContext().getParameter(gl.getContext().VERSION), size.width, size.height)
         gl.domElement.addEventListener('pointerdown', () => gl.domElement.focus())
       }}>
-        <World onNearby={setNearby} onEnter={setSelected} />
+        <color attach="background" args={['#10172c']} />
+        <ambientLight intensity={1} />
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[2.5, 2.5, 2.5]} />
+          <meshBasicMaterial color="#ff00dd" toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 2, 0]}>
+          <sphereGeometry args={[0.65, 20, 16]} />
+          <meshBasicMaterial color="#00ff66" toneMapped={false} />
+        </mesh>
+        <mesh position={[0, -2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[2, 32]} />
+          <meshBasicMaterial color="#f2ad63" side={THREE.DoubleSide} />
+        </mesh>
       </Canvas>
       <header className="topbar">
         <div className="brand-mark">✦</div>
