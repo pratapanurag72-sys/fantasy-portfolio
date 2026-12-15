@@ -269,35 +269,38 @@ function World({ onNearby, onEnter }: { onNearby: (zone: Zone | null) => void; o
 }
 
 function WebGLFallback() {
-  const [diagnostic, setDiagnostic] = useState('Checking WebGL2 support…')
+  const [diagnostic, setDiagnostic] = useState('Testing Three.js WebGLRenderer…')
 
   useEffect(() => {
-    const canvas = document.createElement('canvas')
-    let gl: WebGL2RenderingContext | null = null
+    let renderer: THREE.WebGLRenderer | null = null
     try {
-      gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false })
-      if (!gl) {
-        setDiagnostic('WebGL2 context: UNAVAILABLE. The browser or graphics driver is blocking WebGL2.')
-        return
-      }
+      const canvas = document.createElement('canvas')
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: false,
+        powerPreference: 'default',
+        failIfMajorPerformanceCaveat: false,
+      })
+      renderer.setSize(8, 8, false)
+      const gl = renderer.getContext()
       const version = gl.getParameter(gl.VERSION)
-      const shading = gl.getParameter(gl.SHADING_LANGUAGE_VERSION)
       const debug = gl.getExtension('WEBGL_debug_renderer_info')
-      const renderer = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'Renderer details hidden by browser'
-      const vendor = debug ? gl.getParameter(debug.UNMASKED_VENDOR_WEBGL) : 'Vendor details hidden by browser'
-      setDiagnostic('WebGL2 context: AVAILABLE\\n' + version + '\\n' + shading + '\\n' + vendor + ' — ' + renderer)
-      const lose = gl.getExtension('WEBGL_lose_context')
-      lose?.loseContext()
+      const gpu = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'GPU details hidden'
+      setDiagnostic('Three.js WebGLRenderer: SUCCESS\\n' + version + '\\n' + gpu + '\\nThe GPU and Three.js can create a renderer. The failure is likely in React Three Fiber Canvas initialization.')
     } catch (error) {
-      setDiagnostic('WebGL2 test failed: ' + (error instanceof Error ? error.message : String(error)))
+      setDiagnostic('Three.js WebGLRenderer: FAILED\\n' + (error instanceof Error ? error.name + ': ' + error.message : String(error)))
+      console.error('[Realm] Three.js renderer diagnostic failed', error)
+    } finally {
+      renderer?.dispose()
     }
   }, [])
 
   return <div className="webgl-fallback">
     <div>
       <strong>3D renderer could not start</strong>
-      <p>{diagnostic}</p>
-      <small>If WebGL2 is available here, the failure is inside Three.js renderer setup. If unavailable, it is browser or graphics-driver level.</small>
+      <p style={{ whiteSpace: 'pre-line' }}>{diagnostic}</p>
+      <small>This test initializes Three.js directly, separately from React Three Fiber.</small>
     </div>
   </div>
 }
