@@ -29,3 +29,18 @@ footer{position:absolute;z-index:2;bottom:17px;left:4.5vw;right:4.5vw;display:fl
 @media(max-width:700px){.topbar{padding:18px 20px}.top-status{font-size:0}.intro-card{top:17%;left:22px;max-width:270px}.intro-card h1{font-size:38px}.intro-card p{font-size:11px;max-width:240px}.controls-hint{bottom:43px;gap:10px;padding:9px 10px;font-size:7px}.controls-hint span:last-child{display:none}footer{left:18px;right:18px;font-size:7px}.zone-modal{padding:30px 24px}}
 
 .webgl-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:#090d20;color:#f5ead8;font:14px Manrope,sans-serif;z-index:1}
+
+
+/* Brief cinematic cover while the world initializes or resumes from a suspended tab. */
+.loading-screen{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 44%,rgba(45,48,78,.96),rgba(7,10,25,.99) 68%);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .65s ease,visibility .65s ease}
+.loading-screen.is-visible{opacity:1;visibility:visible;pointer-events:auto}
+.loading-content{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px}
+.loading-sigil{width:76px;height:76px;display:grid;place-items:center;margin-bottom:28px;border:1px solid rgba(233,194,139,.48);border-radius:50%;color:#f0c991;font-size:35px;text-shadow:0 0 24px #e9bd83;box-shadow:0 0 45px rgba(204,160,104,.12),inset 0 0 25px rgba(204,160,104,.08);animation:sigil-turn 5s linear infinite}
+.loading-content .eyebrow{color:#c9ad88}
+.loading-content strong{font:500 clamp(17px,2.6vw,23px) Cinzel,serif;letter-spacing:3px;color:#fff0d9}
+.loading-track{width:min(230px,65vw);height:2px;margin:25px 0 13px;background:rgba(233,194,139,.18);overflow:hidden}
+.loading-track i{display:block;width:38%;height:100%;background:#e9c28b;box-shadow:0 0 12px #e9c28b;animation:loading-sweep 1.35s ease-in-out infinite alternate}
+.loading-content small{font-size:10px;letter-spacing:1.6px;color:#a9a8b8}
+@keyframes sigil-turn{to{transform:rotate(360deg)}}
+@keyframes loading-sweep{from{transform:translateX(-5%)}to{transform:translateX(170%)}}
+@media(prefers-reduced-motion:reduce){.loading-sigil,.loading-track i{animation:none}.loading-screen{transition:none}}
