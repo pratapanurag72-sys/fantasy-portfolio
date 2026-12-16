@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Billboard, Stars, Text } from '@react-three/drei'
 import * as THREE from 'three'
 import { gsap } from 'gsap'
@@ -251,7 +251,7 @@ function CameraCurveEditor({ points, onChange, onClose }: { points: CameraCurveP
       })}
       {ordered.map((p,i)=><circle key={i} cx={px(p.time)} cy={py(p.progress)} r={i===selected?9:6} className={i===selected?'curve-keyframe selected':i===0||i===ordered.length-1?'curve-endpoint':'curve-keyframe'} onPointerDown={e=>{setSelected(i);if(i===0||i===ordered.length-1)return;e.preventDefault();setDrag({index:i,handle:'point'});e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId)}}/>)}
     </svg>
-    <div className="camera-curve-footer"><span>TIME → 18-SECOND JOURNEY</span><span>HEIGHT → CAMERA PATH</span><button type="button" onClick={()=>{onChange(initialCameraCurve);setSelected(2)}}>RESET CURVE</button></div>
+    <div className="camera-curve-footer"><span>TIME → 12-SECOND JOURNEY</span><span>HEIGHT → CAMERA PATH</span><button type="button" onClick={()=>{onChange(initialCameraCurve);setSelected(2)}}>RESET CURVE</button></div>
   </div>
 }
 function Player({ onNearby, onFrameReady, playerPosition, descentProgress, cameraCurve }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]> }) {
@@ -506,7 +506,9 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress, camer
   )
 }
 
-function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress, cameraCurve }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]> }) {
+function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress, cameraCurve, invalidateRef }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]>; invalidateRef: React.MutableRefObject<(() => void) | null> }) {
+  const invalidate = useThree(state => state.invalidate)
+  useEffect(() => { invalidateRef.current = invalidate; return () => { invalidateRef.current = null } }, [invalidate, invalidateRef])
   const playerPosition = useRef(new THREE.Vector3(0, 0, 1))
   return (
     <>
@@ -570,6 +572,9 @@ function App() {
   const [closingSkill, setClosingSkill] = useState<string | null>(null)
   const [shakingSkill, setShakingSkill] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [worldBooted, setWorldBooted] = useState(false)
+  const [worldActive, setWorldActive] = useState(false)
+  const invalidateWorld = useRef<(() => void) | null>(null)
   const loadingStartedAt = useRef(Date.now())
   const worldReady = useRef(false)
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -589,6 +594,7 @@ function App() {
 
   const finishLoadingWhenReady = () => {
     worldReady.current = true
+    setWorldBooted(true)
     const elapsed = Date.now() - loadingStartedAt.current
     const remaining = Math.max(0, 5000 - elapsed)
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -651,11 +657,13 @@ function App() {
             trigger: '.descent-section',
             start: 'top top',
             end: '+=300%',
-            scrub: 0.12,
+            scrub: true,
             pin: true,
             anticipatePin: 1,
             onUpdate: (self) => {
               descentProgress.current = self.progress
+              if (self.progress > 0.001) setWorldActive(true)
+              invalidateWorld.current?.()
               const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
               if (layer) layer.style.pointerEvents = self.progress >= 0.98 ? 'auto' : 'none'
             },
@@ -706,6 +714,8 @@ function App() {
       document.querySelector('#world')?.scrollIntoView({ behavior: 'smooth' })
       return
     }
+    setWorldActive(true)
+    invalidateWorld.current?.()
     gsap.killTweensOf(window)
     const scrollState = { y: window.scrollY }
     const landingTarget = Math.min(
@@ -714,7 +724,7 @@ function App() {
     )
     gsap.to(scrollState, {
       y: landingTarget,
-      duration: 18,
+      duration: 12,
       ease: 'none',
       overwrite: 'auto',
       onUpdate: () => {
@@ -739,8 +749,8 @@ function App() {
       {import.meta.env.DEV && <button className="curve-editor-toggle" type="button" onClick={() => setCurveEditorOpen(v => !v)}>⌁ CAMERA CURVE</button>}
       {import.meta.env.DEV && curveEditorOpen && <CameraCurveEditor points={cameraCurvePoints} onChange={updateCameraCurve} onClose={() => setCurveEditorOpen(false)} />}
       <div className="world-canvas-layer">
-        <Canvas camera={{ position: [0, 32, 24], fov: 55 }} dpr={0.75} gl={{ antialias: false, powerPreference: "low-power" }}>
-          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} />
+        <Canvas frameloop={!worldBooted || worldActive ? 'always' : 'demand'} camera={{ position: [0, 32, 24], fov: 55 }} dpr={0.75} gl={{ antialias: false, powerPreference: "low-power" }}>
+          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} invalidateRef={invalidateWorld} />
         </Canvas>
       </div>
       <section className="resume-experience" id="top">
