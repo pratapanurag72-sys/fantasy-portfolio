@@ -421,8 +421,8 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress 
       <color attach="background" args={['#090d20']} />
       <fog attach="fog" args={['#10172c', 19, 43]} />
       <ambientLight intensity={0.8} color="#9ba9df" />
-      <directionalLight position={[-7, 14, 5]} intensity={2.2} color="#ffd9b0" castShadow shadow-mapSize={[1024, 1024]} />
-      <Stars radius={75} depth={45} count={1600} factor={3} saturation={0.25} fade speed={0.35} />
+      <directionalLight position={[-7, 14, 5]} intensity={2.0} color="#ffd9b0" />
+      <Stars radius={75} depth={45} count={650} factor={2.5} saturation={0.2} fade speed={0.18} />
       <SkyBranchScene />
       <mesh position={[0, -0.65, 0]} receiveShadow><cylinderGeometry args={[17, 13, 2, 9, 1]} /><meshStandardMaterial color="#29394a" roughness={1} flatShading /></mesh>
       <mesh position={[0, 0.38, 0]} receiveShadow><cylinderGeometry args={[15.5, 16.5, 0.25, 9]} /><meshStandardMaterial color="#53634f" roughness={1} flatShading /></mesh>
@@ -575,9 +575,9 @@ function App() {
           .to('.descent-section', { '--descent-cover': 0, ease: 'none', duration: 0.42 }, 0.58)
           .to('.descent-copy', { yPercent: -35, autoAlpha: 0, ease: 'none', duration: 0.24 }, 0)
           .fromTo('.descent-stars', { yPercent: 20, opacity: 0.15 }, { yPercent: -35, opacity: 0.8, ease: 'none', duration: 1 }, 0)
-          .fromTo('.cloud-back', { yPercent: 32, scale: 1.15, autoAlpha: 0.12 }, { yPercent: -38, scale: 1.8, autoAlpha: 0.9, ease: 'none', duration: 0.72 }, 0.05)
-          .fromTo('.cloud-mid', { yPercent: 58, scale: 0.95, autoAlpha: 0.05 }, { yPercent: -62, scale: 2.05, autoAlpha: 1, ease: 'none', duration: 0.72 }, 0.16)
-          .fromTo('.cloud-front', { yPercent: 88, scale: 0.8, autoAlpha: 0 }, { yPercent: -95, scale: 2.7, autoAlpha: 0.92, ease: 'none', duration: 0.72 }, 0.3)
+          .fromTo('.cloud-back', { yPercent: 32, scale: 1.15, autoAlpha: 0.08 }, { yPercent: -38, scale: 1.8, autoAlpha: 0.3, ease: 'none', duration: 0.72 }, 0.05)
+          .fromTo('.cloud-mid', { yPercent: 58, scale: 0.95, autoAlpha: 0.03 }, { yPercent: -62, scale: 2.05, autoAlpha: 0.24, ease: 'none', duration: 0.72 }, 0.16)
+          .fromTo('.cloud-front', { yPercent: 88, scale: 0.8, autoAlpha: 0 }, { yPercent: -95, scale: 2.7, autoAlpha: 0.16, ease: 'none', duration: 0.72 }, 0.3)
           .to('.descent-section', { backgroundColor: '#0A1020', ease: 'none', duration: 0.35 }, 0.55)
         gsap.to('.scroll-progress', {
           scaleX: 1,
@@ -621,7 +621,7 @@ function App() {
     <main ref={motionRoot} className="portfolio-shell">
       <div className="scroll-progress" aria-hidden="true" />
       <div className="world-canvas-layer">
-        <Canvas shadows camera={{ position: [0, 32, 24], fov: 55 }} dpr={[1, 1.25]}>
+        <Canvas camera={{ position: [0, 32, 24], fov: 55 }} dpr={1}>
           <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} />
         </Canvas>
       </div>
