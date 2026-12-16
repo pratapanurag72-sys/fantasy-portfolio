@@ -167,8 +167,11 @@ footer{position:absolute;z-index:2;bottom:17px;left:4.5vw;right:4.5vw;display:fl
 }
 
 /* One shared WebGL canvas sits behind the cloud passage and becomes interactive at landing. */
-.world-canvas-layer{position:fixed;inset:0;z-index:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden}
-.world-canvas-layer canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important}
+.world-canvas-layer{position:fixed;inset:0;z-index:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none}
+.world-canvas-layer canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;touch-action:none;user-select:none;-webkit-user-select:none}
+.world-section,.world-section *{user-select:none;-webkit-user-select:none}
+.world-section{cursor:grab}
+.world-section:active{cursor:grabbing}
 .resume-experience{position:relative;z-index:1;background:transparent}
 .descent-section{--descent-cover:1;background:linear-gradient(180deg,rgba(32,47,74,var(--descent-cover)) 0%,rgba(18,29,48,var(--descent-cover)) 48%,rgba(5,9,18,var(--descent-cover)) 100%)}
 .world-section{z-index:2;background:transparent}
