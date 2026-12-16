@@ -705,33 +705,6 @@ function App() {
     return () => media.revert()
   }, [])
 
-  const startCinematicDescent = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault()
-    const trigger = ScrollTrigger.getById('cinematic-descent')
-    if (!trigger) {
-      document.querySelector('#world')?.scrollIntoView({ behavior: 'smooth' })
-      return
-    }
-    setWorldActive(true)
-    invalidateWorld.current?.()
-    gsap.killTweensOf(window)
-    const scrollState = { y: window.scrollY }
-    const landingTarget = Math.min(
-      trigger.end + window.innerHeight * 0.35,
-      ScrollTrigger.maxScroll(window),
-    )
-    gsap.to(scrollState, {
-      y: landingTarget,
-      duration: 12,
-      ease: 'none',
-      overwrite: 'auto',
-      onUpdate: () => {
-        window.scrollTo(0, scrollState.y)
-        ScrollTrigger.update()
-      },
-    })
-  }
-
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === 'e' && nearby && !selected) setSelected(nearby)
@@ -847,7 +820,7 @@ function App() {
           </div>
           <div className="descent-stars" />
           <div className="descent-copy">
-            <Reveal><span className="resume-kicker"><i /> 04 / THE PORTFOLIO</span><h2>Words can only tell<br/>you <em>so much.</em></h2><p>Now, step into the world where the work lives.</p><a className="descent-link" href="#world" onClick={startCinematicDescent}>DESCEND INTO THE WORLD <span>↓</span></a></Reveal>
+            <Reveal><span className="resume-kicker"><i /> 04 / THE PORTFOLIO</span><h2>Words can only tell<br/>you <em>so much.</em></h2><p>Now, step into the world where the work lives.</p><div className="descent-link descent-scroll-prompt">SCROLL TO DESCEND <span>↓</span></div></Reveal>
             <div className="descent-coordinate">THE NEXT CHAPTER <span>↓</span></div>
           </div>
         </section>
