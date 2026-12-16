@@ -443,7 +443,7 @@ function App() {
           .fromTo('.cloud-back', { yPercent: 32, scale: 1.15, autoAlpha: 0.12 }, { yPercent: -38, scale: 1.8, autoAlpha: 0.9, ease: 'none', duration: 0.72 }, 0.05)
           .fromTo('.cloud-mid', { yPercent: 58, scale: 0.95, autoAlpha: 0.05 }, { yPercent: -62, scale: 2.05, autoAlpha: 1, ease: 'none', duration: 0.72 }, 0.16)
           .fromTo('.cloud-front', { yPercent: 88, scale: 0.8, autoAlpha: 0 }, { yPercent: -95, scale: 2.7, autoAlpha: 0.92, ease: 'none', duration: 0.72 }, 0.3)
-          .to('.descent-section', { backgroundColor: '#111c2b', ease: 'none', duration: 0.35 }, 0.55)
+          .to('.descent-section', { backgroundColor: '#0A1020', ease: 'none', duration: 0.35 }, 0.55)
         gsap.to('.scroll-progress', {
           scaleX: 1,
           ease: 'none',
