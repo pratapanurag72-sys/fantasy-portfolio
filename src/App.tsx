@@ -227,11 +227,19 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
         hasReportedReady.current = false
       }
     }
+    const beginCameraDrag = (e: PointerEvent) => {
+      if (descentProgress.current < 0.98) return
+      const target = e.target as HTMLElement | null
+      if (!target?.closest('.world-section') || target.closest('a,button,input,textarea,select')) return
+      e.preventDefault()
+    }
     const moveCamera = (e: PointerEvent) => {
       if (descentProgress.current < 0.98 || e.buttons !== 1) return
+      e.preventDefault()
       yaw.current -= e.movementX * 0.005
       pitch.current = THREE.MathUtils.clamp(pitch.current + e.movementY * 0.003, 0.12, 1.05)
     }
+    document.addEventListener('pointerdown', beginCameraDrag, true)
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', clearInput)
@@ -244,6 +252,7 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
       window.removeEventListener('blur', clearInput)
       window.removeEventListener('focus', resume)
       document.removeEventListener('visibilitychange', resume)
+      document.removeEventListener('pointerdown', beginCameraDrag, true)
       window.removeEventListener('pointermove', moveCamera)
     }
   }, [])
