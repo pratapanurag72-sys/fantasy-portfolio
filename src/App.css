@@ -47,7 +47,7 @@ footer{position:absolute;z-index:2;bottom:17px;left:4.5vw;right:4.5vw;display:fl
 
 
 /* Resume-first scroll experience */
-.portfolio-shell{width:100%;min-height:100%;background:#0b0c12;color:#eee9df;font-family:Manrope,sans-serif;overflow:clip}
+.portfolio-shell{width:100%;min-height:100%;background:#0b0c12;color:#eee9df;font-family:Manrope,sans-serif}
 .resume-experience{background:#0b0c12}
 .resume-nav{height:78px;padding:0 7vw;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12;position:relative;z-index:4}
 .resume-brand,.resume-nav a{text-decoration:none;color:#e9e3d8;font-size:9px;letter-spacing:1.7px;font-weight:700}
