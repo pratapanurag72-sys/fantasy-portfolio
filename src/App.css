@@ -160,3 +160,12 @@ footer{position:absolute;z-index:2;bottom:17px;left:4.5vw;right:4.5vw;display:fl
     linear-gradient(118deg,transparent 0 91.1%,rgba(190,232,255,.7) 91.2%,transparent 91.34%);
   filter:drop-shadow(0 0 5px #79cfff) drop-shadow(0 0 11px rgba(74,168,255,.45));
 }
+
+/* One shared WebGL canvas sits behind the cloud passage and becomes interactive at landing. */
+.world-canvas-layer{position:fixed;inset:0;z-index:0;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden}
+.world-canvas-layer canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important}
+.resume-experience{position:relative;z-index:1;background:transparent}
+.descent-section{--descent-cover:1;background:linear-gradient(180deg,rgba(32,47,74,var(--descent-cover)) 0%,rgba(23,36,58,var(--descent-cover)) 42%,rgba(10,16,32,var(--descent-cover)) 100%)}
+.world-section{z-index:2;background:transparent}
+.world-section::before{z-index:1}
+@media(prefers-reduced-motion:reduce){.world-canvas-layer{opacity:1;visibility:visible;pointer-events:auto}}
