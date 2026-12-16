@@ -135,17 +135,17 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
       onPointerOver={(event) => { event.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer' }}
       onPointerOut={() => { setHovered(false); document.body.style.cursor = 'auto' }}
     >
-      <mesh castShadow><sphereGeometry args={[0.19, 10, 8]} /><meshStandardMaterial color={hovered ? "#a77b9d" : "#65566f"} emissive="#49304f" emissiveIntensity={hovered ? 0.65 : 0.28} roughness={0.82} /></mesh>
+      <mesh castShadow><sphereGeometry args={[0.19, 10, 8]} /><meshStandardMaterial color={hovered ? "#f0c5dc" : "#b99bc3"} emissive="#8b5599" emissiveIntensity={hovered ? 1.1 : 0.72} roughness={0.82} /></mesh>
       <group ref={head} position={[0.13, 0.12, 0]}>
-        <mesh><sphereGeometry args={[0.12, 10, 8]} /><meshStandardMaterial color="#a18aa0" emissive="#49304f" emissiveIntensity={0.35} roughness={0.8} /></mesh>
-        <mesh position={[0.11, -0.02, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 6]} /><meshStandardMaterial color="#f2c27f" emissive="#8b572c" emissiveIntensity={0.18} /></mesh>
+        <mesh><sphereGeometry args={[0.12, 10, 8]} /><meshStandardMaterial color="#e1c5dc" emissive="#87558f" emissiveIntensity={0.7} roughness={0.8} /></mesh>
+        <mesh position={[0.11, -0.02, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 6]} /><meshStandardMaterial color="#ffd58a" emissive="#b8752c" emissiveIntensity={0.55} /></mesh>
       </group>
-      <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#806b82" /></mesh>
+      <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#c6a9c8" emissive="#67476d" emissiveIntensity={0.45} /></mesh>
       <group ref={leftWing} position={[-0.02, 0.04, 0.1]}>
-        <mesh position={[-0.02, 0.02, 0.08]} rotation={[0.25, 0, -0.28]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial color="#a18aa0" /></mesh>
+        <mesh position={[-0.02, 0.02, 0.08]} rotation={[0.25, 0, -0.28]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial color="#d5b6d7" emissive="#81588b" emissiveIntensity={0.55} /></mesh>
       </group>
       <group ref={rightWing} position={[-0.02, 0.04, -0.1]}>
-        <mesh position={[-0.02, 0.02, -0.08]} rotation={[-0.25, 0, -0.28]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial color="#8c718e" /></mesh>
+        <mesh position={[-0.02, 0.02, -0.08]} rotation={[-0.25, 0, -0.28]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial color="#b99ac2" emissive="#704c7b" emissiveIntensity={0.5} /></mesh>
       </group>
       <mesh position={[0.17, 0.16, 0.105]}><sphereGeometry args={[0.024, 6, 5]} /><meshBasicMaterial color="#fff0c5" /></mesh>
       {hovered && <Billboard position={[0.05, 0.62, 0]}><Text fontSize={0.16} color="#fff0d2" outlineWidth={0.012} outlineColor="#171323" anchorX="center" anchorY="middle">Oh, hello!</Text></Billboard>}
@@ -174,7 +174,7 @@ function SkyBranchScene() {
   })
   return (
     <group ref={branchGroup} position={[-2.8, 16.2, 10.9]} rotation={[0.12, 0.04, -0.08]}>
-      <pointLight position={[0, 1.2, 1.5]} color="#ffd7a0" intensity={2.2} distance={8} decay={2} />
+      <pointLight position={[0, 1.2, 1.5]} color="#ffd7a0" intensity={3.8} distance={11} decay={2} />\n      <pointLight position={[-1.5, 2.4, 2.2]} color="#9bc9ff" intensity={2.4} distance={10} decay={2} />
       <mesh castShadow><tubeGeometry args={[branchCurve, 32, 0.16, 7, false]} /><meshStandardMaterial color="#80606a" emissive="#24121b" emissiveIntensity={0.35} roughness={1} /></mesh>
       <mesh position={[-1.25, 0.48, 0]} rotation={[0, 0, 0.55]}><cylinderGeometry args={[0.055, 0.1, 1.4, 6]} /><meshStandardMaterial color="#80606a" /></mesh>
       <mesh position={[1.55, 0.82, 0.02]} rotation={[0, 0, -0.62]}><cylinderGeometry args={[0.045, 0.085, 1.15, 6]} /><meshStandardMaterial color="#80606a" /></mesh>
@@ -684,7 +684,7 @@ function App() {
               if (self.progress > 0.001) setWorldActive(true)
               invalidateWorld.current?.()
               const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
-              if (layer) layer.style.pointerEvents = self.progress >= 0.98 ? 'auto' : 'none'
+              if (layer) layer.style.pointerEvents = self.progress >= 0.22 ? 'auto' : 'none'
             },
             onRefresh: (self) => {
               descentProgress.current = self.progress
