@@ -362,6 +362,7 @@ function App() {
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
   const [openedSkill, setOpenedSkill] = useState<string | null>(null)
+  const [closingSkill, setClosingSkill] = useState<string | null>(null)
   const [shakingSkill, setShakingSkill] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const loadingStartedAt = useRef(Date.now())
@@ -501,7 +502,7 @@ function App() {
               { id: 'editing', number: '02', symbol: '✳', title: 'VIDEO EDITING', tools: 'CapCut · DaVinci Resolve (learning)', summary: 'Keyframing · Visual storytelling · Editing', brief: 'Shaping visuals into a story through timing, keyframes and transitions, while developing stronger pacing and sound design.', focus: 'PACING  /  KEYFRAMES  /  SOUND' },
               { id: 'creative-tech', number: '03', symbol: '⌘', title: 'CREATIVE TECHNOLOGY', tools: 'Blender AI Assistant · Resolve Companion', summary: 'AI-assisted workflows · Creative tool concepts', brief: 'Exploring ways to connect AI with creative software through assistant and companion tool concepts.', focus: 'AI WORKFLOWS  /  TOOL BUILDING' },
             ].map((skill) => (
-              <Reveal key={skill.id} className={`skill-card skill-relic ${shakingSkill === skill.id ? 'is-shaking' : ''} ${openedSkill === skill.id ? 'is-awakened' : ''}`}>
+              <Reveal key={skill.id} className={`skill-card skill-relic ${shakingSkill === skill.id ? 'is-shaking' : ''} ${openedSkill === skill.id ? 'is-awakened' : ''} ${closingSkill === skill.id ? 'is-sealing' : ''}`}>
                 <button
                   className="skill-card-trigger"
                   type="button"
@@ -510,7 +511,7 @@ function App() {
                     setShakingSkill(skill.id)
                     window.setTimeout(() => setShakingSkill((current) => current === skill.id ? null : current), 420)
                   }}
-                  onDoubleClick={() => { setOpenedSkill(skill.id); setShakingSkill(null) }}
+                  onDoubleClick={() => { setClosingSkill(null); setOpenedSkill(skill.id); setShakingSkill(null) }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
@@ -528,14 +529,23 @@ function App() {
                 <div className="skill-crack" aria-hidden="true" />
                 <div className="skill-energy" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
                 {openedSkill === skill.id && (
-                  <div className="skill-brief" role="dialog" aria-label={`${skill.title} skill briefing`}>
-                    <button className="skill-brief-close" type="button" onClick={() => setOpenedSkill(null)} aria-label="Close skill briefing">×</button>
+                  <>
+                    <div className="skill-awakening" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
+                    <div className="skill-brief" role="dialog" aria-label={`${skill.title} skill briefing`}>
+                    <button className="skill-brief-close" type="button" onClick={() => {
+                      setClosingSkill(skill.id)
+                      window.setTimeout(() => {
+                        setOpenedSkill((current) => current === skill.id ? null : current)
+                        setClosingSkill((current) => current === skill.id ? null : current)
+                      }, 650)
+                    }} aria-label="Close skill briefing">×</button>
                     <span className="skill-brief-kicker">✦ SEALED KNOWLEDGE UNLOCKED</span>
                     <div className="skill-brief-symbol">{skill.symbol}</div>
                     <h3>{skill.title}</h3>
                     <p>{skill.brief}</p>
                     <span className="skill-brief-focus">{skill.focus}</span>
-                  </div>
+                    </div>
+                  </>
                 )}
               </Reveal>
             ))}
