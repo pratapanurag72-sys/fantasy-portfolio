@@ -361,6 +361,8 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
 function App() {
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
+  const [openedSkill, setOpenedSkill] = useState<string | null>(null)
+  const [shakingSkill, setShakingSkill] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const loadingStartedAt = useRef(Date.now())
   const worldReady = useRef(false)
@@ -494,9 +496,49 @@ function App() {
           <Reveal className="section-label"><span>02 / CREATIVE TOOLKIT</span><i>WHAT I WORK WITH</i></Reveal>
           <Reveal><h2>Tools are only the beginning.<br/><em>It's what you create with them.</em></h2></Reveal>
           <div className="skill-grid">
-            <Reveal className="skill-card"><span className="skill-number">01</span><div className="skill-symbol">◈</div><h3>3D CREATION</h3><p>Blender</p><small>Modelling · Materials · Lighting · Scene building</small></Reveal>
-            <Reveal className="skill-card"><span className="skill-number">02</span><div className="skill-symbol">✳</div><h3>VIDEO EDITING</h3><p>CapCut · DaVinci Resolve (learning)</p><small>Keyframing · Visual storytelling · Editing</small></Reveal>
-            <Reveal className="skill-card"><span className="skill-number">03</span><div className="skill-symbol">⌘</div><h3>CREATIVE TECHNOLOGY</h3><p>Blender AI Assistant · Resolve Companion</p><small>AI-assisted workflows · Creative tool concepts</small></Reveal>
+            {[
+              { id: '3d', number: '01', symbol: '◈', title: '3D CREATION', tools: 'Blender', summary: 'Modelling · Materials · Lighting · Scene building', brief: 'Building objects and environments in Blender, then bringing them to life through materials, lighting and atmosphere.', focus: 'MODELLING  /  MATERIALS  /  LIGHTING' },
+              { id: 'editing', number: '02', symbol: '✳', title: 'VIDEO EDITING', tools: 'CapCut · DaVinci Resolve (learning)', summary: 'Keyframing · Visual storytelling · Editing', brief: 'Shaping visuals into a story through timing, keyframes and transitions, while developing stronger pacing and sound design.', focus: 'PACING  /  KEYFRAMES  /  SOUND' },
+              { id: 'creative-tech', number: '03', symbol: '⌘', title: 'CREATIVE TECHNOLOGY', tools: 'Blender AI Assistant · Resolve Companion', summary: 'AI-assisted workflows · Creative tool concepts', brief: 'Exploring ways to connect AI with creative software through assistant and companion tool concepts.', focus: 'AI WORKFLOWS  /  TOOL BUILDING' },
+            ].map((skill) => (
+              <Reveal key={skill.id} className={`skill-card skill-relic ${shakingSkill === skill.id ? 'is-shaking' : ''} ${openedSkill === skill.id ? 'is-awakened' : ''}`}>
+                <button
+                  className="skill-card-trigger"
+                  type="button"
+                  aria-label={`Double-click to reveal ${skill.title} details`}
+                  onClick={() => {
+                    setShakingSkill(skill.id)
+                    window.setTimeout(() => setShakingSkill((current) => current === skill.id ? null : current), 420)
+                  }}
+                  onDoubleClick={() => { setOpenedSkill(skill.id); setShakingSkill(null) }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setOpenedSkill(skill.id)
+                    }
+                  }}
+                >
+                  <span className="skill-number">{skill.number}</span>
+                  <div className="skill-symbol">{skill.symbol}</div>
+                  <h3>{skill.title}</h3>
+                  <p>{skill.tools}</p>
+                  <small>{skill.summary}</small>
+                  <span className="skill-open-hint">CLICK TO DISTURB · DOUBLE-CLICK TO AWAKEN</span>
+                </button>
+                <div className="skill-crack" aria-hidden="true" />
+                <div className="skill-energy" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+                {openedSkill === skill.id && (
+                  <div className="skill-brief" role="dialog" aria-label={`${skill.title} skill briefing`}>
+                    <button className="skill-brief-close" type="button" onClick={() => setOpenedSkill(null)} aria-label="Close skill briefing">×</button>
+                    <span className="skill-brief-kicker">✦ SEALED KNOWLEDGE UNLOCKED</span>
+                    <div className="skill-brief-symbol">{skill.symbol}</div>
+                    <h3>{skill.title}</h3>
+                    <p>{skill.brief}</p>
+                    <span className="skill-brief-focus">{skill.focus}</span>
+                  </div>
+                )}
+              </Reveal>
+            ))}
           </div>
         </section>
         <section className="resume-section journey-section" id="journey">
