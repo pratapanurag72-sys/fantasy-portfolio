@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Billboard, Stars, Text } from '@react-three/drei'
 import * as THREE from 'three'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './App.css'
+
+gsap.registerPlugin(ScrollTrigger)
 
 type Zone = { id: string; title: string; subtitle: string; color: string; position: [number, number, number]; detail: string }
 
@@ -327,17 +331,31 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId }: { onNearby: (z
 
 function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   const element = useRef<HTMLDivElement>(null)
-  const [visible, setVisible] = useState(false)
   useEffect(() => {
     const node = element.current
     if (!node) return
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { setVisible(true); observer.unobserve(node) }
-    }, { threshold: 0.14 })
-    observer.observe(node)
-    return () => observer.disconnect()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const context = gsap.context(() => {
+      gsap.fromTo(node,
+        { autoAlpha: 0, y: 42 },
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.9,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: node,
+            start: 'top 88%',
+            once: true,
+          },
+        },
+      )
+    }, node)
+
+    return () => context.revert()
   }, [])
-  return <div ref={element} className={`reveal ${visible ? 'is-in-view' : ''} ${className}`}>{children}</div>
+  return <div ref={element} className={`reveal ${className}`}>{children}</div>
 }
 
 function App() {
@@ -347,6 +365,7 @@ function App() {
   const loadingStartedAt = useRef(Date.now())
   const worldReady = useRef(false)
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const motionRoot = useRef<HTMLElement>(null)
 
   const beginLoading = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -375,6 +394,62 @@ function App() {
   }, [])
 
   useEffect(() => {
+    const root = motionRoot.current
+    if (!root) return
+
+    const media = gsap.matchMedia()
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      const context = gsap.context(() => {
+        const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
+        intro
+          .from('.resume-hero .resume-kicker', { autoAlpha: 0, y: 18, duration: 0.65 })
+          .from('.hero-pretitle', { autoAlpha: 0, y: 18, duration: 0.65 }, '-=0.35')
+          .from('.hero-copy h1', { autoAlpha: 0, y: 58, duration: 1 }, '-=0.3')
+          .from('.hero-description', { autoAlpha: 0, y: 22, duration: 0.7 }, '-=0.5')
+          .from('.hero-actions', { autoAlpha: 0, y: 18, duration: 0.65 }, '-=0.45')
+          .from('.hero-side-note, .hero-index', { autoAlpha: 0, duration: 0.7 }, '-=0.3')
+
+        gsap.to('.hero-orbit.orbit-one', {
+          y: -100,
+          rotation: 12,
+          ease: 'none',
+          scrollTrigger: { trigger: '.resume-hero', start: 'top top', end: 'bottom top', scrub: 1 },
+        })
+        gsap.to('.hero-orbit.orbit-two', {
+          y: 75,
+          rotation: -18,
+          ease: 'none',
+          scrollTrigger: { trigger: '.resume-hero', start: 'top top', end: 'bottom top', scrub: 1 },
+        })
+        gsap.to('.hero-copy', {
+          y: 90,
+          autoAlpha: 0,
+          ease: 'none',
+          scrollTrigger: { trigger: '.resume-hero', start: 'top top', end: 'bottom 20%', scrub: 1 },
+        })
+        gsap.fromTo('.descent-stars',
+          { y: 55, opacity: 0.15 },
+          {
+            y: -55,
+            opacity: 0.7,
+            ease: 'none',
+            scrollTrigger: { trigger: '.descent-section', start: 'top bottom', end: 'bottom top', scrub: 1 },
+          },
+        )
+        gsap.to('.scroll-progress', {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: { trigger: document.documentElement, start: 'top top', end: 'bottom bottom', scrub: true },
+        })
+      }, root)
+
+      return () => context.revert()
+    })
+
+    return () => media.revert()
+  }, [])
+
+  useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === 'e' && nearby && !selected) setSelected(nearby)
       if (event.key === 'Escape') setSelected(null)
@@ -384,7 +459,8 @@ function App() {
   }, [nearby, selected])
 
   return (
-    <main className="portfolio-shell">
+    <main ref={motionRoot} className="portfolio-shell">
+      <div className="scroll-progress" aria-hidden="true" />
       <section className="resume-experience" id="top">
         <nav className="resume-nav">
           <a className="resume-brand" href="#top"><span>✦</span> CREATIVE PORTFOLIO</a>
