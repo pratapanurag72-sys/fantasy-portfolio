@@ -107,7 +107,7 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
   const [hovered, setHovered] = useState(false)
   const { camera } = useThree()
   const lookTarget = useMemo(() => new THREE.Vector3(), [])
-  const previousCameraY = useRef(0)
+  const previousCameraY = useRef<number | null>(null)
   const approach = useRef(0)
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime + phase
@@ -116,9 +116,9 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
       const distance = camera.position.distanceTo(lookTarget)
       const near = THREE.MathUtils.clamp(1 - (distance - 3) / 10, 0, 1)
       approach.current = THREE.MathUtils.damp(approach.current, near, 3.5, delta)
-      const cameraDeltaY = camera.position.y - previousCameraY.current
+      const cameraDeltaY = previousCameraY.current === null ? 0 : camera.position.y - previousCameraY.current
       previousCameraY.current = camera.position.y
-      const watchingTilt = THREE.MathUtils.clamp((camera.position.y - lookTarget.y) * 0.035, -0.38, 0.38)
+      const watchingTilt = THREE.MathUtils.clamp((camera.position.y - lookTarget.y) * 0.055, -0.48, 0.48)
       if (!flutter) {
         bird.current.position.y = position[1] + Math.sin(t * 1.8) * 0.025 + (hovered ? Math.abs(Math.sin(t * 5)) * 0.09 : Math.max(0, Math.sin(t * 3.8 + phase)) * 0.1 * approach.current)
         bird.current.rotation.z = THREE.MathUtils.damp(bird.current.rotation.z, hovered ? -0.12 : Math.sin(t * 1.1 + phase) * 0.025, 6, delta)
@@ -134,13 +134,13 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
         const lookY = Math.atan2(dz, dx) - Math.PI / 2
         head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, lookY, 5, delta)
         head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, watchingTilt, 5, delta)
-        const curiousTilt = hovered ? Math.sin(t * 3.2) * 0.13 - 0.22 : (!flutter && Math.sin(t * 1.7 + phase) > 0.78 ? -0.24 : 0)
+        const curiousTilt = hovered ? Math.sin(t * 3.2) * 0.16 - 0.28 : (!flutter && Math.sin(t * 1.7 + phase) > 0.78 ? -0.3 : 0)
         head.current.rotation.z = THREE.MathUtils.damp(head.current.rotation.z, curiousTilt, 7, delta)
       }
     }
-    const flap = hovered ? Math.sin(t * 14) * 0.62 : flutter ? Math.sin(t * 15) * 0.72 : Math.sin(t * 2.1 + phase) * 0.06 + Math.sin(t * 8 + phase) * 0.16 * approach.current
-    if (leftWing.current) leftWing.current.rotation.z = THREE.MathUtils.damp(leftWing.current.rotation.z, flap, 12, delta)
-    if (rightWing.current) rightWing.current.rotation.z = THREE.MathUtils.damp(rightWing.current.rotation.z, -flap, 12, delta)
+    const flap = hovered ? Math.sin(t * 14) * 0.9 : flutter ? Math.sin(t * 15) * 0.85 : Math.sin(t * 2.1 + phase) * 0.08 + Math.sin(t * 8 + phase) * 0.38 * approach.current
+    if (leftWing.current) leftWing.current.rotation.x = THREE.MathUtils.damp(leftWing.current.rotation.x, flap, 12, delta)
+    if (rightWing.current) rightWing.current.rotation.x = THREE.MathUtils.damp(rightWing.current.rotation.x, -flap, 12, delta)
   })
   return (
     <group
@@ -148,7 +148,8 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
       position={position}
       scale={scale}
       onPointerOver={(event) => { event.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer' }}
-      onPointerOut={() => { setHovered(false); document.body.style.cursor = 'auto' }}
+      onPointerMove={(event) => event.stopPropagation()}
+      onPointerOut={(event) => { event.stopPropagation(); setHovered(false); document.body.style.cursor = 'auto' }}
     >
       <mesh castShadow><sphereGeometry args={[0.19, 10, 8]} /><meshStandardMaterial color={hovered ? "#f0c5dc" : "#b99bc3"} emissive="#8b5599" emissiveIntensity={hovered ? 1.1 : 0.72} roughness={0.82} /></mesh>
       <group ref={head} position={[0.13, 0.12, 0]}>
