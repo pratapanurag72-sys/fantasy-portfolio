@@ -86,3 +86,38 @@ footer{position:absolute;z-index:2;bottom:17px;left:4.5vw;right:4.5vw;display:fl
 
 /* Night-sky descent and tactile interface feedback */
 .resume-nav-links a,.world-section-label a,.primary-link,.text-link,.descent-link,.return-button,.close-button{transition:color .25s ease,background-color .25s ease,border-color .25s ease,transform .25s ease,box-shadow .25s ease}.resume-nav-links a:hover,.world-section-label a:hover{color:#f5d5a9;text-shadow:0 0 14px rgba(213,169,120,.45)}.primary-link:hover{background:#f0c895;transform:translateY(-3px);box-shadow:0 8px 24px rgba(213,169,120,.22)}.text-link:hover,.descent-link:hover{color:#fff0d8;transform:translateY(-2px);text-shadow:0 0 14px rgba(213,169,120,.35)}.descent-link:hover{border-color:#f1d2a6;background:rgba(213,169,120,.1);box-shadow:0 0 24px rgba(213,169,120,.12)}.primary-link span,.text-link span,.descent-link span{display:inline-block;transition:transform .25s ease}.primary-link:hover span,.text-link:hover span,.descent-link:hover span{transform:translate(3px,-2px)}.return-button:hover{background:#f1d3a7;transform:translateY(-2px);box-shadow:0 7px 20px rgba(213,169,120,.2)}.close-button:hover{color:#f1c58f;transform:rotate(90deg)}.skill-card{transition:transform .35s ease,border-color .35s ease,box-shadow .35s ease}.skill-card:hover{box-shadow:0 14px 34px rgba(0,0,0,.2)}@media(prefers-reduced-motion:reduce){.resume-nav-links a,.world-section-label a,.primary-link,.text-link,.descent-link,.return-button,.close-button,.primary-link span,.text-link span,.descent-link span{transition:none}.primary-link:hover,.text-link:hover,.descent-link:hover,.return-button:hover,.close-button:hover{transform:none}}
+
+
+/* Skill relic interaction: impact, fractures and an emerging briefing */
+.skill-relic{padding:0;overflow:hidden;isolation:isolate;min-height:290px}
+.skill-card-trigger{position:relative;z-index:1;display:block;width:100%;height:100%;min-height:290px;padding:28px 24px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.skill-card-trigger:focus-visible{outline:2px solid #e9bd83;outline-offset:-5px}
+.skill-open-hint{display:block;margin-top:20px;color:#a99a83;font-size:7px;letter-spacing:1.25px;opacity:.65;transition:opacity .25s,color .25s}
+.skill-relic:hover .skill-open-hint{opacity:1;color:#e8c28f}
+.skill-relic.is-shaking{animation:relic-impact .38s ease-in-out}
+@keyframes relic-impact{0%,100%{transform:translateY(0) rotate(0)}18%{transform:translateX(-4px) rotate(-.65deg)}38%{transform:translateX(4px) rotate(.65deg)}58%{transform:translateX(-2px) rotate(-.3deg)}78%{transform:translateX(2px) rotate(.3deg)}}
+.skill-crack{position:absolute;z-index:2;inset:0;pointer-events:none;opacity:0;background:linear-gradient(112deg,transparent 0 34%,rgba(150,220,255,.05) 34.3%,#bdeaff 34.55%,rgba(108,194,255,.12) 35%,transparent 35.4%),linear-gradient(68deg,transparent 0 56%,rgba(150,220,255,.08) 56.2%,#e0f5ff 56.45%,rgba(108,194,255,.12) 56.9%,transparent 57.3%),linear-gradient(154deg,transparent 0 69%,#a9e2ff 69.25%,rgba(108,194,255,.1) 69.7%,transparent 70.1%);filter:drop-shadow(0 0 5px #79cfff)}
+.skill-relic.is-awakened .skill-crack{opacity:1;animation:crack-flash .65s ease-out both}
+@keyframes crack-flash{0%{opacity:0;filter:brightness(3) drop-shadow(0 0 14px #8bdcff)}35%{opacity:1}100%{opacity:.8;filter:brightness(1.2) drop-shadow(0 0 5px #79cfff)}}
+.skill-energy{position:absolute;z-index:3;inset:0;pointer-events:none;opacity:0}
+.skill-relic.is-awakened .skill-energy{opacity:1}
+.skill-energy i{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#d9f5ff;box-shadow:0 0 9px 3px #70caff,0 0 20px 5px #4ba9ff;animation:energy-escape 1.35s ease-out infinite}
+.skill-energy i:nth-child(2){--dx:-85px;--dy:-62px;animation-delay:.08s}
+.skill-energy i:nth-child(3){--dx:92px;--dy:-48px;animation-delay:.22s}
+.skill-energy i:nth-child(4){--dx:-105px;--dy:70px;animation-delay:.36s}
+.skill-energy i:nth-child(5){--dx:110px;--dy:62px;animation-delay:.5s}
+.skill-energy i:nth-child(6){--dx:12px;--dy:-105px;animation-delay:.64s}
+.skill-energy i:nth-child(1){--dx:-12px;--dy:100px}
+@keyframes energy-escape{0%{transform:translate(-50%,-50%) scale(.25);opacity:0}18%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(0);opacity:0}}
+.skill-brief{position:absolute;z-index:5;inset:10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:25px 24px;background:radial-gradient(ellipse at 50% 42%,rgba(34,65,94,.98),rgba(10,17,32,.98) 72%);border:1px solid rgba(153,218,255,.7);box-shadow:inset 0 0 35px rgba(91,180,255,.2),0 0 30px rgba(71,164,255,.3);animation:brief-emerge .62s cubic-bezier(.16,1,.3,1) both}
+.skill-brief::before{content:'';position:absolute;inset:5px;border:1px solid rgba(173,222,255,.18);pointer-events:none}
+@keyframes brief-emerge{0%{opacity:0;transform:scale(.72) translateY(20px);clip-path:polygon(50% 48%,50% 48%,50% 48%,50% 48%)}65%{opacity:1;clip-path:polygon(8% 0,100% 8%,92% 100%,0 88%)}100%{opacity:1;transform:scale(1) translateY(0);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}}
+.skill-brief-kicker{color:#9ddaff;font-size:7px;letter-spacing:1.5px}
+.skill-brief-symbol{margin:17px 0 8px;color:#b9e7ff;font-size:25px;text-shadow:0 0 16px #65bfff}
+.skill-brief h3{margin:0 0 10px;color:#f0f5ff;font:600 14px Cinzel,serif;letter-spacing:1px}
+.skill-brief p{margin:0;color:#c0ccdc;font-size:10px;line-height:1.8}
+.skill-brief-focus{margin-top:17px;color:#8fcaf2;font-size:7px;letter-spacing:1.1px}
+.skill-brief-close{position:absolute;z-index:2;right:9px;top:7px;border:0;background:transparent;color:#d7edff;font-size:23px;cursor:pointer;transition:transform .2s,color .2s}
+.skill-brief-close:hover{color:white;transform:rotate(90deg)}
+@media(max-width:760px){.skill-relic,.skill-card-trigger{min-height:250px}.skill-brief{inset:8px;padding:20px}.skill-brief p{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.skill-relic.is-shaking,.skill-relic.is-awakened .skill-crack,.skill-energy i,.skill-brief{animation:none}.skill-brief{opacity:1;transform:none;clip-path:none}}
