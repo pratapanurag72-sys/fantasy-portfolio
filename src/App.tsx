@@ -99,6 +99,66 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   )
 }
 
+function SkyBird({ position, flutter = false, phase = 0 }: { position: [number, number, number]; flutter?: boolean; phase?: number }) {
+  const bird = useRef<THREE.Group>(null!)
+  const leftWing = useRef<THREE.Group>(null!)
+  const rightWing = useRef<THREE.Group>(null!)
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime + phase
+    if (bird.current) {
+      bird.current.position.y = position[1] + Math.sin(t * (flutter ? 5 : 1.8)) * (flutter ? 0.12 : 0.035)
+      if (flutter) bird.current.position.x = position[0] + Math.sin(t * 1.3) * 0.42
+    }
+    const flap = flutter ? Math.sin(t * 15) * 0.72 : Math.sin(t * 2.1) * 0.08
+    if (leftWing.current) leftWing.current.rotation.z = THREE.MathUtils.damp(leftWing.current.rotation.z, flap, 12, delta)
+    if (rightWing.current) rightWing.current.rotation.z = THREE.MathUtils.damp(rightWing.current.rotation.z, -flap, 12, delta)
+    if (bird.current && !flutter) bird.current.rotation.z = Math.sin(t * 1.1) * 0.035
+  })
+  return (
+    <group ref={bird} position={position}>
+      <mesh castShadow><sphereGeometry args={[0.19, 8, 6]} /><meshStandardMaterial color="#302b35" roughness={0.9} /></mesh>
+      <mesh position={[0.13, 0.12, 0]}><sphereGeometry args={[0.12, 8, 6]} /><meshStandardMaterial color="#423847" roughness={0.9} /></mesh>
+      <mesh position={[0.24, 0.1, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 5]} /><meshStandardMaterial color="#d5a66f" /></mesh>
+      <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#423847" /></mesh>
+      <group ref={leftWing} position={[-0.02, 0.04, 0.1]}>
+        <mesh position={[-0.02, 0.02, 0.08]} rotation={[0.25, 0, -0.28]}><sphereGeometry args={[0.16, 7, 5]} /><meshStandardMaterial color="#625064" roughness={0.95} /></mesh>
+      </group>
+      <group ref={rightWing} position={[-0.02, 0.04, -0.1]}>
+        <mesh position={[-0.02, 0.02, -0.08]} rotation={[-0.25, 0, -0.28]}><sphereGeometry args={[0.16, 7, 5]} /><meshStandardMaterial color="#625064" roughness={0.95} /></mesh>
+      </group>
+      <mesh position={[0.17, 0.16, 0.105]}><sphereGeometry args={[0.018, 5, 4]} /><meshBasicMaterial color="#f5d8a5" /></mesh>
+    </group>
+  )
+}
+
+function SkyBranchScene() {
+  const branchCurve = useMemo(() => new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-3.4, -0.35, 0),
+    new THREE.Vector3(-2.1, -0.05, 0.05),
+    new THREE.Vector3(-0.8, 0.12, 0),
+    new THREE.Vector3(0.8, 0.48, -0.05),
+    new THREE.Vector3(2.7, 0.92, 0.08),
+  ]), [])
+  return (
+    <group position={[-5.8, 15.2, 9.2]} rotation={[0.12, 0.04, -0.08]}>
+      <mesh castShadow><tubeGeometry args={[branchCurve, 32, 0.16, 7, false]} /><meshStandardMaterial color="#49313a" roughness={1} /></mesh>
+      <mesh position={[-1.25, 0.48, 0]} rotation={[0, 0, 0.55]}><cylinderGeometry args={[0.055, 0.1, 1.4, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
+      <mesh position={[1.55, 0.82, 0.02]} rotation={[0, 0, -0.62]}><cylinderGeometry args={[0.045, 0.085, 1.15, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
+      {[
+        [-2.35, 0.35, 0.16], [-1.8, 0.55, -0.1], [-0.8, 0.38, 0.12],
+        [0.15, 0.72, -0.12], [1.15, 0.9, 0.14], [2.05, 1.2, -0.08],
+      ].map(([x, y, z], i) => (
+        <mesh key={i} position={[x, y, z]} rotation={[0.2, 0, (i % 2 ? -1 : 1) * 0.55]} scale={[0.8, 1.25, 0.65]}>
+          <sphereGeometry args={[0.23, 7, 5]} /><meshStandardMaterial color={i % 2 ? "#526b58" : "#66765a"} roughness={1} />
+        </mesh>
+      ))}
+      <SkyBird position={[-0.75, 0.35, 0.3]} phase={0.4} />
+      <SkyBird position={[0.85, 0.68, -0.2]} phase={1.8} />
+      <SkyBird position={[2.2, 1.35, 0.1]} flutter phase={3.2} />
+    </group>
+  )
+}
+
 function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number> }) {
   const player = useRef<THREE.Group>(null!)
   const visual = useRef<THREE.Group>(null!)
@@ -118,6 +178,8 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
   const aerialCamera = useMemo(() => new THREE.Vector3(0, 32, 24), [])
   const aerialTarget = useMemo(() => new THREE.Vector3(0, 0.5, 0), [])
   const blendedCameraTarget = useMemo(() => new THREE.Vector3(), [])
+  const journeyCameraPosition = useMemo(() => new THREE.Vector3(), [])
+  const journeyLookTarget = useMemo(() => new THREE.Vector3(), [])
   const nearbyId = useRef<string | null>(null)
   const readyFrames = useRef(0)
   const hasReportedReady = useRef(false)
@@ -245,8 +307,39 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
       player.current.position.z + Math.cos(yaw.current) * radius * Math.cos(pitch.current),
     )
     const descent = THREE.MathUtils.clamp(descentProgress.current, 0, 1)
-    blendedCameraTarget.lerpVectors(aerialTarget, cameraTarget, descent)
-    camera.position.lerpVectors(aerialCamera, desiredCamera, descent)
+    const ease = (t: number) => t * t * (3 - 2 * t)
+    const segment = (from: THREE.Vector3, to: THREE.Vector3, start: number, end: number, out: THREE.Vector3) => {
+      const t = ease(THREE.MathUtils.clamp((descent - start) / (end - start), 0, 1))
+      return out.copy(from).lerp(to, t)
+    }
+    const branchCamera = new THREE.Vector3(-5.2, 19.1, 13.4)
+    const branchLook = new THREE.Vector3(-1.1, 14.2, 9.1)
+    const cloudCamera = new THREE.Vector3(0.8, 10.5, 12.2)
+    const cloudLook = new THREE.Vector3(0, 1.4, 0.5)
+
+    if (descent < 0.2) {
+      segment(aerialCamera, new THREE.Vector3(0, 26, 20), 0, 0.2, journeyCameraPosition)
+      segment(aerialTarget, new THREE.Vector3(0, 7, 5), 0, 0.2, journeyLookTarget)
+    } else if (descent < 0.36) {
+      segment(new THREE.Vector3(0, 26, 20), branchCamera, 0.2, 0.36, journeyCameraPosition)
+      segment(new THREE.Vector3(0, 7, 5), branchLook, 0.2, 0.36, journeyLookTarget)
+    } else if (descent < 0.66) {
+      journeyCameraPosition.copy(branchCamera)
+      journeyLookTarget.copy(branchLook)
+    } else if (descent < 0.86) {
+      segment(branchCamera, cloudCamera, 0.66, 0.86, journeyCameraPosition)
+      segment(branchLook, cloudLook, 0.66, 0.86, journeyLookTarget)
+    } else {
+      segment(cloudCamera, desiredCamera, 0.86, 0.94, journeyCameraPosition)
+      segment(cloudLook, cameraTarget, 0.86, 0.94, journeyLookTarget)
+      if (descent >= 0.94) {
+        journeyCameraPosition.copy(desiredCamera)
+        journeyLookTarget.copy(cameraTarget)
+      }
+    }
+    const cameraDamping = 1 - Math.exp(-5.2 * frameDelta)
+    camera.position.lerp(journeyCameraPosition, cameraDamping)
+    blendedCameraTarget.lerp(journeyLookTarget, cameraDamping)
     camera.lookAt(blendedCameraTarget)
   })
 
@@ -317,6 +410,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress 
       <ambientLight intensity={0.8} color="#9ba9df" />
       <directionalLight position={[-7, 14, 5]} intensity={2.2} color="#ffd9b0" castShadow shadow-mapSize={[1024, 1024]} />
       <Stars radius={75} depth={45} count={1600} factor={3} saturation={0.25} fade speed={0.35} />
+      <SkyBranchScene />
       <mesh position={[0, -0.65, 0]} receiveShadow><cylinderGeometry args={[17, 13, 2, 9, 1]} /><meshStandardMaterial color="#29394a" roughness={1} flatShading /></mesh>
       <mesh position={[0, 0.38, 0]} receiveShadow><cylinderGeometry args={[15.5, 16.5, 0.25, 9]} /><meshStandardMaterial color="#53634f" roughness={1} flatShading /></mesh>
       <mesh position={[0, 0.52, 0]} receiveShadow><cylinderGeometry args={[4.4, 4.8, 0.18, 8]} /><meshStandardMaterial color="#5a5360" roughness={0.95} /></mesh>
@@ -444,10 +538,11 @@ function App() {
         })
         const descent = gsap.timeline({
           scrollTrigger: {
+            id: 'cinematic-descent',
             trigger: '.descent-section',
             start: 'top top',
-            end: '+=155%',
-            scrub: 1,
+            end: '+=300%',
+            scrub: 0.2,
             pin: true,
             anticipatePin: 1,
             onUpdate: (self) => {
@@ -483,6 +578,22 @@ function App() {
 
     return () => media.revert()
   }, [])
+
+  const startCinematicDescent = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    const trigger = ScrollTrigger.getById('cinematic-descent')
+    if (!trigger) {
+      document.querySelector('#world')?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    gsap.killTweensOf(document.documentElement)
+    gsap.to(document.documentElement, {
+      scrollTop: trigger.end,
+      duration: 10,
+      ease: 'none',
+      overwrite: 'auto',
+    })
+  }
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -597,7 +708,7 @@ function App() {
           </div>
           <div className="descent-stars" />
           <div className="descent-copy">
-            <Reveal><span className="resume-kicker"><i /> 04 / THE PORTFOLIO</span><h2>Words can only tell<br/>you <em>so much.</em></h2><p>Now, step into the world where the work lives.</p><a className="descent-link" href="#world">DESCEND INTO THE WORLD <span>↓</span></a></Reveal>
+            <Reveal><span className="resume-kicker"><i /> 04 / THE PORTFOLIO</span><h2>Words can only tell<br/>you <em>so much.</em></h2><p>Now, step into the world where the work lives.</p><a className="descent-link" href="#world" onClick={startCinematicDescent}>DESCEND INTO THE WORLD <span>↓</span></a></Reveal>
             <div className="descent-coordinate">THE NEXT CHAPTER <span>↓</span></div>
           </div>
         </section>
