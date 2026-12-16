@@ -248,3 +248,23 @@ kbd{
   .skill-card{border-radius:14px}
   .zone-modal{border-radius:16px}
 }
+
+
+/* Private development-only camera curve editor */
+.curve-editor-toggle{position:fixed;z-index:30;right:18px;bottom:18px;padding:10px 14px;border:1px solid rgba(224,190,145,.55);border-radius:8px;background:rgba(12,19,33,.94);color:#f1d4a9;font:700 10px Manrope,sans-serif;letter-spacing:1.2px;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.camera-curve-editor{position:fixed;z-index:40;right:18px;bottom:64px;width:min(760px,calc(100vw - 36px));padding:18px 20px 14px;border:1px solid rgba(213,169,120,.42);border-radius:14px;background:linear-gradient(145deg,rgba(19,29,46,.98),rgba(7,12,24,.98));color:#eee5d7;box-shadow:0 24px 80px rgba(0,0,0,.55);backdrop-filter:blur(18px);font-family:Manrope,sans-serif}
+.camera-curve-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.camera-curve-head span{display:block;color:#d5a978;font-size:8px;letter-spacing:1.8px;margin-bottom:5px}
+.camera-curve-head strong{display:block;font:600 14px Cinzel,serif;letter-spacing:1.2px}
+.camera-curve-head small{display:block;margin-top:6px;color:#aeb8c8;font-size:10px}
+.camera-curve-head button{border:0;background:transparent;color:#e9d6bb;font-size:24px;cursor:pointer}
+.camera-curve-editor svg{display:block;width:100%;margin-top:12px;overflow:visible;touch-action:none}
+.curve-grid{stroke:rgba(204,214,229,.13);stroke-width:1;stroke-dasharray:3 5}
+.curve-axis{fill:#93a0b4;font:10px Manrope,sans-serif}
+.camera-curve-line{fill:none;stroke:#e7bd83;stroke-width:3;filter:drop-shadow(0 0 5px rgba(231,189,131,.4))}
+.curve-keyframe{fill:#6dd7e7;stroke:#e4fbff;stroke-width:1.5;cursor:grab;filter:drop-shadow(0 0 5px rgba(109,215,231,.55))}
+.curve-keyframe:active{cursor:grabbing}
+.curve-endpoint{fill:#e7bd83;stroke:#fff0d8;stroke-width:1.5}
+.camera-curve-footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#9daabd;font-size:8px;letter-spacing:1px}
+.camera-curve-footer button{margin-left:auto;padding:7px 10px;border:1px solid rgba(213,169,120,.35);border-radius:6px;background:rgba(213,169,120,.08);color:#e8c99e;font:700 8px Manrope,sans-serif;letter-spacing:1px;cursor:pointer}
+@media(max-width:600px){.camera-curve-editor{right:8px;bottom:58px;width:calc(100vw - 16px);padding:13px}.camera-curve-footer{gap:8px}.camera-curve-footer button{margin-left:0}}
