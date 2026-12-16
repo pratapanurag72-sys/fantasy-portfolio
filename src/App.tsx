@@ -132,6 +132,7 @@ function SkyBird({ position, flutter = false, phase = 0 }: { position: [number, 
 }
 
 function SkyBranchScene() {
+  const branchGroup = useRef<THREE.Group>(null!)
   const branchCurve = useMemo(() => new THREE.CatmullRomCurve3([
     new THREE.Vector3(-3.4, -0.35, 0),
     new THREE.Vector3(-2.1, -0.05, 0.05),
@@ -139,8 +140,14 @@ function SkyBranchScene() {
     new THREE.Vector3(0.8, 0.48, -0.05),
     new THREE.Vector3(2.7, 0.92, 0.08),
   ]), [])
+  useFrame(({ clock }, delta) => {
+    if (!branchGroup.current) return
+    const t = clock.elapsedTime
+    branchGroup.current.rotation.z = THREE.MathUtils.damp(branchGroup.current.rotation.z, -0.08 + Math.sin(t * 0.7) * 0.018, 3, delta)
+    branchGroup.current.rotation.x = THREE.MathUtils.damp(branchGroup.current.rotation.x, 0.12 + Math.sin(t * 0.55) * 0.012, 3, delta)
+  })
   return (
-    <group position={[-5.8, 15.2, 9.2]} rotation={[0.12, 0.04, -0.08]}>
+    <group ref={branchGroup} position={[-5.8, 15.2, 9.2]} rotation={[0.12, 0.04, -0.08]}>
       <mesh castShadow><tubeGeometry args={[branchCurve, 32, 0.16, 7, false]} /><meshStandardMaterial color="#49313a" roughness={1} /></mesh>
       <mesh position={[-1.25, 0.48, 0]} rotation={[0, 0, 0.55]}><cylinderGeometry args={[0.055, 0.1, 1.4, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
       <mesh position={[1.55, 0.82, 0.02]} rotation={[0, 0, -0.62]}><cylinderGeometry args={[0.045, 0.085, 1.15, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
@@ -180,6 +187,12 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
   const blendedCameraTarget = useMemo(() => new THREE.Vector3(), [])
   const journeyCameraPosition = useMemo(() => new THREE.Vector3(), [])
   const journeyLookTarget = useMemo(() => new THREE.Vector3(), [])
+  const takeoffCamera = useMemo(() => new THREE.Vector3(0, 26, 20), [])
+  const takeoffLook = useMemo(() => new THREE.Vector3(0, 7, 5), [])
+  const branchCamera = useMemo(() => new THREE.Vector3(-5.2, 19.1, 13.4), [])
+  const branchLook = useMemo(() => new THREE.Vector3(-1.1, 14.2, 9.1), [])
+  const cloudCamera = useMemo(() => new THREE.Vector3(0.8, 10.5, 12.2), [])
+  const cloudLook = useMemo(() => new THREE.Vector3(0, 1.4, 0.5), [])
   const nearbyId = useRef<string | null>(null)
   const readyFrames = useRef(0)
   const hasReportedReady = useRef(false)
@@ -312,17 +325,12 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
       const t = ease(THREE.MathUtils.clamp((descent - start) / (end - start), 0, 1))
       return out.copy(from).lerp(to, t)
     }
-    const branchCamera = new THREE.Vector3(-5.2, 19.1, 13.4)
-    const branchLook = new THREE.Vector3(-1.1, 14.2, 9.1)
-    const cloudCamera = new THREE.Vector3(0.8, 10.5, 12.2)
-    const cloudLook = new THREE.Vector3(0, 1.4, 0.5)
-
     if (descent < 0.2) {
-      segment(aerialCamera, new THREE.Vector3(0, 26, 20), 0, 0.2, journeyCameraPosition)
-      segment(aerialTarget, new THREE.Vector3(0, 7, 5), 0, 0.2, journeyLookTarget)
+      segment(aerialCamera, takeoffCamera, 0, 0.2, journeyCameraPosition)
+      segment(aerialTarget, takeoffLook, 0, 0.2, journeyLookTarget)
     } else if (descent < 0.36) {
-      segment(new THREE.Vector3(0, 26, 20), branchCamera, 0.2, 0.36, journeyCameraPosition)
-      segment(new THREE.Vector3(0, 7, 5), branchLook, 0.2, 0.36, journeyLookTarget)
+      segment(takeoffCamera, branchCamera, 0.2, 0.36, journeyCameraPosition)
+      segment(takeoffLook, branchLook, 0.2, 0.36, journeyLookTarget)
     } else if (descent < 0.66) {
       journeyCameraPosition.copy(branchCamera)
       journeyLookTarget.copy(branchLook)
