@@ -142,3 +142,21 @@ footer{position:absolute;z-index:2;bottom:17px;left:4.5vw;right:4.5vw;display:fl
 @keyframes energy-recall{0%{opacity:1}100%{opacity:0;transform:scale(.35)}}
 @keyframes rune-reseal{0%{opacity:.8;transform:translate(-50%,-50%) scale(1.3) rotate(45deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(-30deg)}}
 @media(prefers-reduced-motion:reduce){.skill-relic.is-awakened .skill-brief,.skill-relic.is-sealing .skill-brief,.skill-relic.is-sealing .skill-crack,.skill-relic.is-sealing .skill-energy,.skill-relic.is-sealing .skill-awakening,.skill-relic.is-awakened .skill-awakening{animation:none}.skill-relic.is-sealing .skill-brief{opacity:0}}
+
+/* Denser cursed-glass fractures with varied widths and branching hairlines */
+.skill-crack{
+  background:
+    linear-gradient(112deg,transparent 0 13.8%,rgba(130,205,255,.12) 14%,#d8f4ff 14.12%,rgba(93,177,255,.18) 14.35%,transparent 14.7%),
+    linear-gradient(112deg,transparent 0 14.1%,rgba(190,232,255,.8) 14.18%,transparent 14.32%),
+    linear-gradient(68deg,transparent 0 27.7%,rgba(130,205,255,.12) 27.9%,#c9efff 28.08%,rgba(93,177,255,.18) 28.4%,transparent 28.8%),
+    linear-gradient(68deg,transparent 0 28%,#bdeaff 28.08%,transparent 28.2%),
+    linear-gradient(154deg,transparent 0 42.2%,rgba(130,205,255,.12) 42.4%,#e0f5ff 42.56%,rgba(93,177,255,.18) 42.9%,transparent 43.3%),
+    linear-gradient(154deg,transparent 0 42.45%,rgba(190,232,255,.75) 42.52%,transparent 42.66%),
+    linear-gradient(28deg,transparent 0 61.1%,#d5f2ff 61.22%,rgba(108,194,255,.2) 61.48%,transparent 61.8%),
+    linear-gradient(132deg,transparent 0 73.1%,#b8e7ff 73.2%,rgba(108,194,255,.18) 73.42%,transparent 73.8%),
+    linear-gradient(88deg,transparent 0 83.4%,rgba(190,232,255,.85) 83.5%,transparent 83.62%),
+    linear-gradient(174deg,transparent 0 19.2%,rgba(190,232,255,.7) 19.28%,transparent 19.4%),
+    linear-gradient(42deg,transparent 0 51.2%,rgba(190,232,255,.75) 51.3%,transparent 51.42%),
+    linear-gradient(118deg,transparent 0 91.1%,rgba(190,232,255,.7) 91.2%,transparent 91.34%);
+  filter:drop-shadow(0 0 5px #79cfff) drop-shadow(0 0 11px rgba(74,168,255,.45));
+}
