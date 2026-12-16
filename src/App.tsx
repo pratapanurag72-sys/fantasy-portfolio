@@ -104,33 +104,51 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
   const head = useRef<THREE.Group>(null!)
   const leftWing = useRef<THREE.Group>(null!)
   const rightWing = useRef<THREE.Group>(null!)
+  const [hovered, setHovered] = useState(false)
+  const { camera } = useThree()
+  const lookTarget = useMemo(() => new THREE.Vector3(), [])
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime + phase
     if (bird.current) {
       bird.current.position.y = position[1] + Math.sin(t * (flutter ? 5 : 1.8)) * (flutter ? 0.12 : 0.035)
       if (flutter) bird.current.position.x = position[0] + Math.sin(t * 1.3) * 0.42
     }
-    const flap = flutter ? Math.sin(t * 15) * 0.72 : Math.sin(t * 2.1) * 0.08
+    const flap = hovered ? Math.sin(t * 13) * 0.48 - 0.12 : flutter ? Math.sin(t * 15) * 0.72 : Math.sin(t * 2.1) * 0.08
     if (leftWing.current) leftWing.current.rotation.z = THREE.MathUtils.damp(leftWing.current.rotation.z, flap, 12, delta)
     if (rightWing.current) rightWing.current.rotation.z = THREE.MathUtils.damp(rightWing.current.rotation.z, -flap, 12, delta)
-    if (bird.current && !flutter) bird.current.rotation.z = Math.sin(t * 1.1) * 0.035
-    if (head.current) head.current.rotation.z = !flutter && Math.sin(t * 1.7 + phase) > 0.78 ? -0.28 : 0
+    if (bird.current && !flutter) bird.current.rotation.z = THREE.MathUtils.damp(bird.current.rotation.z, hovered ? -0.12 : Math.sin(t * 1.1) * 0.035, 7, delta)
+    if (head.current && bird.current) {
+      head.current.getWorldPosition(lookTarget)
+      const dx = camera.position.x - lookTarget.x
+      const dz = camera.position.z - lookTarget.z
+      const lookY = Math.atan2(dz, dx) - Math.PI / 2
+      head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, hovered ? lookY : lookY * 0.72, 5, delta)
+      const curiousTilt = hovered ? Math.sin(t * 3.2) * 0.13 - 0.18 : (!flutter && Math.sin(t * 1.7 + phase) > 0.78 ? -0.28 : 0)
+      head.current.rotation.z = THREE.MathUtils.damp(head.current.rotation.z, curiousTilt, 7, delta)
+    }
   })
   return (
-    <group ref={bird} position={position} scale={scale}>
-      <mesh castShadow><sphereGeometry args={[0.19, 8, 6]} /><meshStandardMaterial color="#302b35" roughness={0.9} /></mesh>
+    <group
+      ref={bird}
+      position={position}
+      scale={scale}
+      onPointerOver={(event) => { event.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer' }}
+      onPointerOut={() => { setHovered(false); document.body.style.cursor = 'auto' }}
+    >
+      <mesh castShadow><sphereGeometry args={[0.19, 10, 8]} /><meshStandardMaterial color={hovered ? "#a77b9d" : "#65566f"} emissive="#49304f" emissiveIntensity={hovered ? 0.65 : 0.28} roughness={0.82} /></mesh>
       <group ref={head} position={[0.13, 0.12, 0]}>
-        <mesh><sphereGeometry args={[0.12, 8, 6]} /><meshStandardMaterial color="#423847" roughness={0.9} /></mesh>
-        <mesh position={[0.11, -0.02, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 5]} /><meshStandardMaterial color="#d5a66f" /></mesh>
+        <mesh><sphereGeometry args={[0.12, 10, 8]} /><meshStandardMaterial color="#a18aa0" emissive="#49304f" emissiveIntensity={0.35} roughness={0.8} /></mesh>
+        <mesh position={[0.11, -0.02, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 6]} /><meshStandardMaterial color="#f2c27f" emissive="#8b572c" emissiveIntensity={0.18} /></mesh>
       </group>
-      <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#423847" /></mesh>
+      <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#806b82" /></mesh>
       <group ref={leftWing} position={[-0.02, 0.04, 0.1]}>
-        <mesh position={[-0.02, 0.02, 0.08]} rotation={[0.25, 0, -0.28]}><sphereGeometry args={[0.16, 7, 5]} /><meshStandardMaterial color="#625064" roughness={0.95} /></mesh>
+        <mesh position={[-0.02, 0.02, 0.08]} rotation={[0.25, 0, -0.28]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial color="#a18aa0" /></mesh>
       </group>
       <group ref={rightWing} position={[-0.02, 0.04, -0.1]}>
-        <mesh position={[-0.02, 0.02, -0.08]} rotation={[-0.25, 0, -0.28]}><sphereGeometry args={[0.16, 7, 5]} /><meshStandardMaterial color="#625064" roughness={0.95} /></mesh>
+        <mesh position={[-0.02, 0.02, -0.08]} rotation={[-0.25, 0, -0.28]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial color="#8c718e" /></mesh>
       </group>
-      <mesh position={[0.17, 0.16, 0.105]}><sphereGeometry args={[0.018, 5, 4]} /><meshBasicMaterial color="#f5d8a5" /></mesh>
+      <mesh position={[0.17, 0.16, 0.105]}><sphereGeometry args={[0.024, 6, 5]} /><meshBasicMaterial color="#fff0c5" /></mesh>
+      {hovered && <Billboard position={[0.05, 0.62, 0]}><Text fontSize={0.16} color="#fff0d2" outlineWidth={0.012} outlineColor="#171323" anchorX="center" anchorY="middle">Oh, hello!</Text></Billboard>}
     </group>
   )
 }
@@ -156,12 +174,13 @@ function SkyBranchScene() {
   })
   return (
     <group ref={branchGroup} position={[-2.8, 16.2, 10.9]} rotation={[0.12, 0.04, -0.08]}>
-      <mesh castShadow><tubeGeometry args={[branchCurve, 32, 0.16, 7, false]} /><meshStandardMaterial color="#49313a" roughness={1} /></mesh>
-      <mesh position={[-1.25, 0.48, 0]} rotation={[0, 0, 0.55]}><cylinderGeometry args={[0.055, 0.1, 1.4, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
-      <mesh position={[1.55, 0.82, 0.02]} rotation={[0, 0, -0.62]}><cylinderGeometry args={[0.045, 0.085, 1.15, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
+      <pointLight position={[0, 1.2, 1.5]} color="#ffd7a0" intensity={2.2} distance={8} decay={2} />
+      <mesh castShadow><tubeGeometry args={[branchCurve, 32, 0.16, 7, false]} /><meshStandardMaterial color="#80606a" emissive="#24121b" emissiveIntensity={0.35} roughness={1} /></mesh>
+      <mesh position={[-1.25, 0.48, 0]} rotation={[0, 0, 0.55]}><cylinderGeometry args={[0.055, 0.1, 1.4, 6]} /><meshStandardMaterial color="#80606a" /></mesh>
+      <mesh position={[1.55, 0.82, 0.02]} rotation={[0, 0, -0.62]}><cylinderGeometry args={[0.045, 0.085, 1.15, 6]} /><meshStandardMaterial color="#80606a" /></mesh>
       {leaves.map(([x, y, z], i) => (
         <mesh key={i} position={[x, y, z]} rotation={[0.2, 0, (i % 2 ? -1 : 1) * 0.55]} scale={[0.8, 1.25, 0.65]}>
-          <sphereGeometry args={[0.23, 7, 5]} /><meshStandardMaterial color={i % 2 ? "#526b58" : "#66765a"} roughness={1} />
+          <sphereGeometry args={[0.23, 7, 5]} /><meshStandardMaterial color={i % 2 ? "#718d70" : "#91a47a"} emissive="#263c2b" emissiveIntensity={0.32} roughness={1} />
         </mesh>
       ))}
       <SkyBird position={[-0.75, 0.35, 0.3]} phase={0.4} />
