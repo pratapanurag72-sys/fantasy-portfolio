@@ -141,16 +141,6 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
     const flap = hovered ? Math.sin(t * 14) * 0.62 : flutter ? Math.sin(t * 15) * 0.72 : Math.sin(t * 2.1 + phase) * 0.06 + Math.sin(t * 8 + phase) * 0.16 * approach.current
     if (leftWing.current) leftWing.current.rotation.z = THREE.MathUtils.damp(leftWing.current.rotation.z, flap, 12, delta)
     if (rightWing.current) rightWing.current.rotation.z = THREE.MathUtils.damp(rightWing.current.rotation.z, -flap, 12, delta)
-    if (bird.current && !flutter) bird.current.rotation.z = THREE.MathUtils.damp(bird.current.rotation.z, hovered ? -0.12 : Math.sin(t * 1.1) * 0.035, 7, delta)
-    if (head.current && bird.current) {
-      head.current.getWorldPosition(lookTarget)
-      const dx = camera.position.x - lookTarget.x
-      const dz = camera.position.z - lookTarget.z
-      const lookY = Math.atan2(dz, dx) - Math.PI / 2
-      head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, hovered ? lookY : lookY * 0.72, 5, delta)
-      const curiousTilt = hovered ? Math.sin(t * 3.2) * 0.13 - 0.18 : (!flutter && Math.sin(t * 1.7 + phase) > 0.78 ? -0.28 : 0)
-      head.current.rotation.z = THREE.MathUtils.damp(head.current.rotation.z, curiousTilt, 7, delta)
-    }
   })
   return (
     <group
@@ -165,7 +155,7 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
         <mesh><sphereGeometry args={[0.12, 10, 8]} /><meshStandardMaterial color="#e1c5dc" emissive="#87558f" emissiveIntensity={0.7} roughness={0.8} /></mesh>
         <mesh position={[0.11, -0.02, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 6]} /><meshStandardMaterial color="#ffd58a" emissive="#b8752c" emissiveIntensity={0.55} /></mesh>
       </group>
-      <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#c6a9c8" emissive="#67476d" emissiveIntensity={0.45} /></mesh>
+      <group position={[-0.18, 0.02, 0]} rotation={[0, 0, -0.62]}>{[-0.07, 0, 0.07].map((z, i) => <mesh key={i} position={[-0.07, 0, z]} rotation={[0, 0, i === 1 ? 0 : (i === 0 ? -0.16 : 0.16)]}><coneGeometry args={[0.045, 0.24, 5]} /><meshStandardMaterial color={i === 1 ? "#d8b7df" : "#a984b8"} /></mesh>)}</group>
       <mesh position={[0.015, -0.085, 0.015]} scale={[0.78, 0.58, 0.86]}><sphereGeometry args={[0.15, 10, 8]} /><meshStandardMaterial color="#f0d7d0" roughness={0.9} /></mesh>
       <mesh position={[0.15, 0.16, -0.105]}><sphereGeometry args={[0.024, 6, 5]} /><meshBasicMaterial color="#fff0c5" /></mesh>
       <mesh position={[0.17, 0.17, 0.11]}><sphereGeometry args={[0.008, 5, 4]} /><meshBasicMaterial color="#fff8e8" /></mesh>
