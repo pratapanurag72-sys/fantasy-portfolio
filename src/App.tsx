@@ -99,7 +99,7 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   )
 }
 
-function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { position: [number, number, number]; flutter?: boolean; phase?: number; scale?: number }) {
+function SkyBird({ position, flutter = false, phase = 0, scale = 1.25, descentProgress }: { position: [number, number, number]; flutter?: boolean; phase?: number; scale?: number; descentProgress: React.MutableRefObject<number> }) {
   const bird = useRef<THREE.Group>(null!)
   const head = useRef<THREE.Group>(null!)
   const leftWing = useRef<THREE.Group>(null!)
@@ -107,13 +107,38 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
   const [hovered, setHovered] = useState(false)
   const { camera } = useThree()
   const lookTarget = useMemo(() => new THREE.Vector3(), [])
+  const previousCameraY = useRef(0)
+  const approach = useRef(0)
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime + phase
     if (bird.current) {
-      bird.current.position.y = position[1] + Math.sin(t * (flutter ? 5 : 1.8)) * (flutter ? 0.12 : 0.035)
-      if (flutter) bird.current.position.x = position[0] + Math.sin(t * 1.3) * 0.42
+      bird.current.getWorldPosition(lookTarget)
+      const distance = camera.position.distanceTo(lookTarget)
+      const near = THREE.MathUtils.clamp(1 - (distance - 3) / 10, 0, 1)
+      approach.current = THREE.MathUtils.damp(approach.current, near, 3.5, delta)
+      const cameraDeltaY = camera.position.y - previousCameraY.current
+      previousCameraY.current = camera.position.y
+      const watchingTilt = THREE.MathUtils.clamp((camera.position.y - lookTarget.y) * 0.035, -0.38, 0.38)
+      if (!flutter) {
+        bird.current.position.y = position[1] + Math.sin(t * 1.8) * 0.025 + (hovered ? Math.abs(Math.sin(t * 5)) * 0.09 : Math.max(0, Math.sin(t * 3.8 + phase)) * 0.1 * approach.current)
+        bird.current.rotation.z = THREE.MathUtils.damp(bird.current.rotation.z, hovered ? -0.12 : Math.sin(t * 1.1 + phase) * 0.025, 6, delta)
+        bird.current.rotation.y = THREE.MathUtils.damp(bird.current.rotation.y, THREE.MathUtils.clamp(cameraDeltaY * 0.08, -0.12, 0.12), 3, delta)
+      } else {
+        bird.current.position.y = position[1] + Math.sin(t * 4.5) * 0.12
+        bird.current.position.x = position[0] + Math.sin(t * 1.3) * 0.42
+      }
+      if (head.current) {
+        head.current.getWorldPosition(lookTarget)
+        const dx = camera.position.x - lookTarget.x
+        const dz = camera.position.z - lookTarget.z
+        const lookY = Math.atan2(dz, dx) - Math.PI / 2
+        head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, lookY, 5, delta)
+        head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, watchingTilt, 5, delta)
+        const curiousTilt = hovered ? Math.sin(t * 3.2) * 0.13 - 0.22 : (!flutter && Math.sin(t * 1.7 + phase) > 0.78 ? -0.24 : 0)
+        head.current.rotation.z = THREE.MathUtils.damp(head.current.rotation.z, curiousTilt, 7, delta)
+      }
     }
-    const flap = hovered ? Math.sin(t * 13) * 0.48 - 0.12 : flutter ? Math.sin(t * 15) * 0.72 : Math.sin(t * 2.1) * 0.08
+    const flap = hovered ? Math.sin(t * 14) * 0.62 : flutter ? Math.sin(t * 15) * 0.72 : Math.sin(t * 2.1 + phase) * 0.06 + Math.sin(t * 8 + phase) * 0.16 * approach.current
     if (leftWing.current) leftWing.current.rotation.z = THREE.MathUtils.damp(leftWing.current.rotation.z, flap, 12, delta)
     if (rightWing.current) rightWing.current.rotation.z = THREE.MathUtils.damp(rightWing.current.rotation.z, -flap, 12, delta)
     if (bird.current && !flutter) bird.current.rotation.z = THREE.MathUtils.damp(bird.current.rotation.z, hovered ? -0.12 : Math.sin(t * 1.1) * 0.035, 7, delta)
@@ -141,6 +166,9 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
         <mesh position={[0.11, -0.02, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 6]} /><meshStandardMaterial color="#ffd58a" emissive="#b8752c" emissiveIntensity={0.55} /></mesh>
       </group>
       <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#c6a9c8" emissive="#67476d" emissiveIntensity={0.45} /></mesh>
+      <mesh position={[0.015, -0.085, 0.015]} scale={[0.78, 0.58, 0.86]}><sphereGeometry args={[0.15, 10, 8]} /><meshStandardMaterial color="#f0d7d0" roughness={0.9} /></mesh>
+      <mesh position={[0.15, 0.16, -0.105]}><sphereGeometry args={[0.024, 6, 5]} /><meshBasicMaterial color="#fff0c5" /></mesh>
+      <mesh position={[0.17, 0.17, 0.11]}><sphereGeometry args={[0.008, 5, 4]} /><meshBasicMaterial color="#fff8e8" /></mesh>
       <group ref={leftWing} position={[-0.02, 0.04, 0.1]}>
         <mesh position={[-0.02, 0.02, 0.08]} rotation={[0.25, 0, -0.28]}><sphereGeometry args={[0.16, 8, 6]} /><meshStandardMaterial color="#d5b6d7" emissive="#81588b" emissiveIntensity={0.55} /></mesh>
       </group>
@@ -153,7 +181,7 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { posit
   )
 }
 
-function SkyBranchScene() {
+function SkyBranchScene({ descentProgress }: { descentProgress: React.MutableRefObject<number> }) {
   const branchGroup = useRef<THREE.Group>(null!)
   const leaves: [number, number, number][] = [
     [-2.35, 0.35, 0.16], [-1.8, 0.55, -0.1], [-0.8, 0.38, 0.12],
@@ -183,9 +211,9 @@ function SkyBranchScene() {
           <sphereGeometry args={[0.23, 7, 5]} /><meshStandardMaterial color={i % 2 ? "#718d70" : "#91a47a"} emissive="#263c2b" emissiveIntensity={0.32} roughness={1} />
         </mesh>
       ))}
-      <SkyBird position={[-0.75, 0.35, 0.3]} phase={0.4} />
-      <SkyBird position={[0.85, 0.68, -0.2]} phase={1.8} />
-      <SkyBird position={[2.2, 1.35, 0.1]} flutter phase={3.2} />
+      <SkyBird position={[-0.75, 0.35, 0.3]} phase={0.4} descentProgress={descentProgress} />
+      <SkyBird position={[0.85, 0.68, -0.2]} phase={1.8} descentProgress={descentProgress} />
+      <SkyBird position={[2.2, 1.35, 0.1]} flutter phase={3.2} descentProgress={descentProgress} />
     </group>
   )
 }
