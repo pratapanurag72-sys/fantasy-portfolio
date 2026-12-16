@@ -171,7 +171,68 @@ function SkyBranchScene() {
   )
 }
 
-function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number> }) {
+
+type CameraCurvePoint = { time: number; progress: number }
+const initialCameraCurve: CameraCurvePoint[] = [
+  { time: 0, progress: 0 },
+  { time: 0.2, progress: 0.2 },
+  { time: 0.32, progress: 0.32 },
+  { time: 0.70, progress: 0.32 },
+  { time: 0.88, progress: 0.70 },
+  { time: 0.96, progress: 0.88 },
+  { time: 1, progress: 1 },
+]
+function evaluateCameraCurve(time: number, points: CameraCurvePoint[]) {
+  const p = [...points].sort((a, b) => a.time - b.time)
+  const t = THREE.MathUtils.clamp(time, 0, 1)
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i], b = p[i + 1]
+    if (t <= b.time) {
+      const raw = THREE.MathUtils.clamp((t - a.time) / Math.max(0.001, b.time - a.time), 0, 1)
+      const eased = raw * raw * (3 - 2 * raw)
+      return THREE.MathUtils.lerp(a.progress, b.progress, eased)
+    }
+  }
+  return 1
+}
+function CameraCurveEditor({ points, onChange, onClose }: { points: CameraCurvePoint[]; onChange: (points: CameraCurvePoint[]) => void; onClose: () => void }) {
+  const [dragging, setDragging] = useState<number | null>(null)
+  const svg = useRef<SVGSVGElement>(null)
+  const width = 720, height = 260, left = 42, right = 18, top = 18, bottom = 34
+  const px = (v: number) => left + v * (width - left - right)
+  const py = (v: number) => top + (1 - v) * (height - top - bottom)
+  const ordered = [...points].sort((a, b) => a.time - b.time)
+  const path = ordered.map((p, i) => {
+    if (!i) return `M ${px(p.time)} ${py(p.progress)}`
+    const prev = ordered[i - 1], dx = px(p.time) - px(prev.time)
+    return `C ${px(prev.time) + dx / 3} ${py(prev.progress)}, ${px(p.time) - dx / 3} ${py(p.progress)}, ${px(p.time)} ${py(p.progress)}`
+  }).join(' ')
+  const movePoint = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (dragging === null || dragging === 0 || dragging === points.length - 1 || !svg.current) return
+    const rect = svg.current.getBoundingClientRect()
+    const x = (event.clientX - rect.left) / rect.width * width
+    const y = (event.clientY - rect.top) / rect.height * height
+    const next = [...points]
+    const min = next[dragging - 1].time + 0.025
+    const max = next[dragging + 1].time - 0.025
+    next[dragging] = {
+      time: THREE.MathUtils.clamp((x - left) / (width - left - right), min, max),
+      progress: THREE.MathUtils.clamp(1 - (y - top) / (height - top - bottom), 0, 1),
+    }
+    onChange(next)
+  }
+  return <div className="camera-curve-editor" role="dialog" aria-label="Camera journey curve editor">
+    <div className="camera-curve-head"><div><span>DEVELOPMENT TOOL</span><strong>CAMERA JOURNEY CURVE</strong><small>Drag the diamonds to change when the camera moves and how far it travels.</small></div><button type="button" onClick={onClose} aria-label="Close curve editor">×</button></div>
+    <svg ref={svg} viewBox={`0 0 ${width} ${height}`} onPointerMove={movePoint} onPointerUp={() => setDragging(null)} onPointerCancel={() => setDragging(null)} onPointerLeave={() => setDragging(null)}>
+      {[0,.25,.5,.75,1].map(v => <g key={v}><line x1={left} x2={width-right} y1={py(v)} y2={py(v)} className="curve-grid"/><text x={left-10} y={py(v)+4} textAnchor="end" className="curve-axis">{Math.round(v*100)}%</text><text x={px(v)} y={height-10} textAnchor="middle" className="curve-axis">{(v*18).toFixed(v===0||v===1?0:1)}s</text></g>)}
+      <path d={path} className="camera-curve-line"/>
+      {ordered.map((p,i) => <circle key={i} cx={px(p.time)} cy={py(p.progress)} r={i===0||i===ordered.length-1?5:7} className={i===0||i===ordered.length-1?"curve-endpoint":"curve-keyframe"} onPointerDown={e => { if(i===0||i===ordered.length-1)return; e.preventDefault(); setDragging(i); e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId) }}/>)}
+    </svg>
+    <div className="camera-curve-footer"><span>TIME → 18-SECOND JOURNEY</span><span>HEIGHT → CAMERA PATH PROGRESS</span><button type="button" onClick={() => onChange(initialCameraCurve)}>RESET CURVE</button></div>
+  </div>
+}
+
+function Player({ onNearby, onFrameReady, playerPosition, descentProgress, cameraCurve }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]> }) {
   const player = useRef<THREE.Group>(null!)
   const visual = useRef<THREE.Group>(null!)
   const verticalVelocity = useRef(0)
@@ -333,7 +394,7 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
       1.2 + Math.sin(pitch.current) * radius,
       player.current.position.z + Math.cos(yaw.current) * radius * Math.cos(pitch.current),
     )
-    const descent = THREE.MathUtils.clamp(descentProgress.current, 0, 1)
+    const descent = evaluateCameraCurve(THREE.MathUtils.clamp(descentProgress.current, 0, 1), cameraCurve.current)
     const ease = (t: number) => t * t * (3 - 2 * t)
     const segment = (from: THREE.Vector3, to: THREE.Vector3, start: number, end: number, out: THREE.Vector3) => {
       const t = ease(THREE.MathUtils.clamp((descent - start) / (end - start), 0, 1))
@@ -423,7 +484,7 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
   )
 }
 
-function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null; descentProgress: React.MutableRefObject<number> }) {
+function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress, cameraCurve }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]> }) {
   const playerPosition = useRef(new THREE.Vector3(0, 0, 1))
   return (
     <>
@@ -445,7 +506,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress 
         return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
       })}
       {zones.map((zone) => <Portal key={zone.id} zone={zone} active={activeZoneId === zone.id} playerPosition={playerPosition} onEnter={onEnter} />)}
-      <Player onNearby={onNearby} onFrameReady={onFrameReady} playerPosition={playerPosition} descentProgress={descentProgress} />
+      <Player onNearby={onNearby} onFrameReady={onFrameReady} playerPosition={playerPosition} descentProgress={descentProgress} cameraCurve={cameraCurve} />
     </>
   )
 }
@@ -492,6 +553,10 @@ function App() {
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const motionRoot = useRef<HTMLElement>(null)
   const descentProgress = useRef(0)
+  const cameraCurve = useRef<CameraCurvePoint[]>(initialCameraCurve)
+  const [cameraCurvePoints, setCameraCurvePoints] = useState<CameraCurvePoint[]>(initialCameraCurve)
+  const [curveEditorOpen, setCurveEditorOpen] = useState(false)
+  const updateCameraCurve = (next: CameraCurvePoint[]) => { cameraCurve.current = next; setCameraCurvePoints(next) }
 
   const beginLoading = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -649,9 +714,11 @@ function App() {
   return (
     <main ref={motionRoot} className="portfolio-shell">
       <div className="scroll-progress" aria-hidden="true" />
+      {import.meta.env.DEV && <button className="curve-editor-toggle" type="button" onClick={() => setCurveEditorOpen(v => !v)}>⌁ CAMERA CURVE</button>}
+      {import.meta.env.DEV && curveEditorOpen && <CameraCurveEditor points={cameraCurvePoints} onChange={updateCameraCurve} onClose={() => setCurveEditorOpen(false)} />}
       <div className="world-canvas-layer">
         <Canvas camera={{ position: [0, 32, 24], fov: 55 }} dpr={0.75} gl={{ antialias: false, powerPreference: "low-power" }}>
-          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} />
+          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} />
         </Canvas>
       </div>
       <section className="resume-experience" id="top">
