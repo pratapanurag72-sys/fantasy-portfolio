@@ -333,19 +333,19 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { o
     if (descent < 0.2) {
       segment(aerialCamera, takeoffCamera, 0, 0.2, journeyCameraPosition)
       segment(aerialTarget, takeoffLook, 0, 0.2, journeyLookTarget)
-    } else if (descent < 0.36) {
-      segment(takeoffCamera, branchCamera, 0.2, 0.36, journeyCameraPosition)
-      segment(takeoffLook, branchLook, 0.2, 0.36, journeyLookTarget)
-    } else if (descent < 0.66) {
+    } else if (descent < 0.32) {
+      segment(takeoffCamera, branchCamera, 0.2, 0.32, journeyCameraPosition)
+      segment(takeoffLook, branchLook, 0.2, 0.32, journeyLookTarget)
+    } else if (descent < 0.70) {
       journeyCameraPosition.copy(branchCamera)
       journeyLookTarget.copy(branchLook)
-    } else if (descent < 0.86) {
-      segment(branchCamera, cloudCamera, 0.66, 0.86, journeyCameraPosition)
-      segment(branchLook, cloudLook, 0.66, 0.86, journeyLookTarget)
+    } else if (descent < 0.88) {
+      segment(branchCamera, cloudCamera, 0.70, 0.88, journeyCameraPosition)
+      segment(branchLook, cloudLook, 0.70, 0.88, journeyLookTarget)
     } else {
-      segment(cloudCamera, desiredCamera, 0.86, 0.94, journeyCameraPosition)
-      segment(cloudLook, cameraTarget, 0.86, 0.94, journeyLookTarget)
-      if (descent >= 0.94) {
+      segment(cloudCamera, desiredCamera, 0.88, 0.96, journeyCameraPosition)
+      segment(cloudLook, cameraTarget, 0.88, 0.96, journeyLookTarget)
+      if (descent >= 0.96) {
         journeyCameraPosition.copy(desiredCamera)
         journeyLookTarget.copy(cameraTarget)
       }
@@ -575,17 +575,20 @@ function App() {
           .to('.descent-section', { '--descent-cover': 0, ease: 'none', duration: 0.42 }, 0.58)
           .to('.descent-copy', { yPercent: -35, autoAlpha: 0, ease: 'none', duration: 0.24 }, 0)
           .fromTo('.descent-stars', { yPercent: 20, opacity: 0.15 }, { yPercent: -35, opacity: 0.8, ease: 'none', duration: 1 }, 0)
-          .fromTo('.cloud-back', { yPercent: 32, scale: 1.15 }, { yPercent: -38, scale: 1.8, ease: 'none', duration: 0.72 }, 0.05)
-          .fromTo('.cloud-mid', { yPercent: 58, scale: 0.95 }, { yPercent: -62, scale: 2.05, ease: 'none', duration: 0.72 }, 0.16)
-          .fromTo('.cloud-front', { yPercent: 88, scale: 0.8 }, { yPercent: -95, scale: 2.7, ease: 'none', duration: 0.72 }, 0.3)
+          .fromTo('.cloud-back', { yPercent: 38, scale: 1.08 }, { yPercent: -58, scale: 1.42, ease: 'none', duration: 0.9 }, 0.02)
+          .fromTo('.cloud-mid', { yPercent: 62, scale: 0.92 }, { yPercent: -82, scale: 1.48, ease: 'none', duration: 0.88 }, 0.08)
+          .fromTo('.cloud-front', { yPercent: 92, scale: 0.82 }, { yPercent: -112, scale: 1.58, ease: 'none', duration: 0.86 }, 0.12)
+          .fromTo('.cloud-veil-left', { yPercent: 48, xPercent: -4 }, { yPercent: -76, xPercent: 8, ease: 'none', duration: 0.88 }, 0.03)
+          .fromTo('.cloud-veil-right', { yPercent: 68, xPercent: 5 }, { yPercent: -92, xPercent: -7, ease: 'none', duration: 0.9 }, 0.1)
           .to('.descent-section', { backgroundColor: '#0A1020', ease: 'none', duration: 0.35 }, 0.55)
           // Keep the bird encounter clear, then bring the cloud layers back for the fast dive.
           .to('.cloud-bank', { keyframes: [
-            { autoAlpha: 0.28, duration: 0.28 },
+            { autoAlpha: 0.9, duration: 0.2 },
+            { autoAlpha: 0.48, duration: 0.1 },
             { autoAlpha: 0, duration: 0.08 },
-            { autoAlpha: 0, duration: 0.34 },
-            { autoAlpha: 0.38, duration: 0.12 },
-            { autoAlpha: 0.52, duration: 0.18 },
+            { autoAlpha: 0, duration: 0.32 },
+            { autoAlpha: 0.32, duration: 0.12 },
+            { autoAlpha: 0.58, duration: 0.18 },
           ], ease: 'none', duration: 1 }, 0)
         gsap.to('.scroll-progress', {
           scaleX: 1,
@@ -607,12 +610,21 @@ function App() {
       document.querySelector('#world')?.scrollIntoView({ behavior: 'smooth' })
       return
     }
-    gsap.killTweensOf(document.documentElement)
-    gsap.to(document.documentElement, {
-      scrollTop: Math.min(trigger.end, document.documentElement.scrollHeight - window.innerHeight),
-      duration: 14,
+    gsap.killTweensOf(window)
+    const scrollState = { y: window.scrollY }
+    const landingTarget = Math.min(
+      trigger.end + window.innerHeight * 0.35,
+      ScrollTrigger.maxScroll(window),
+    )
+    gsap.to(scrollState, {
+      y: landingTarget,
+      duration: 18,
       ease: 'power1.inOut',
       overwrite: 'auto',
+      onUpdate: () => {
+        window.scrollTo(0, scrollState.y)
+        ScrollTrigger.update()
+      },
     })
   }
 
@@ -726,6 +738,8 @@ function App() {
             <div className="cloud-bank cloud-back" />
             <div className="cloud-bank cloud-mid" />
             <div className="cloud-bank cloud-front" />
+            <div className="cloud-bank cloud-veil cloud-veil-left" />
+            <div className="cloud-bank cloud-veil cloud-veil-right" />
           </div>
           <div className="descent-stars" />
           <div className="descent-copy">
