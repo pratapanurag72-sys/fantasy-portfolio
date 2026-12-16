@@ -172,66 +172,88 @@ function SkyBranchScene() {
 }
 
 
-type CameraCurvePoint = { time: number; progress: number }
+type CurveHandle = { x: number; y: number }
+type CameraCurvePoint = { time: number; progress: number; incoming: CurveHandle; outgoing: CurveHandle }
+const makePoint = (time: number, progress: number): CameraCurvePoint => ({
+  time, progress,
+  incoming: { x: -0.28, y: 0 },
+  outgoing: { x: 0.28, y: 0 },
+})
 const initialCameraCurve: CameraCurvePoint[] = [
-  { time: 0, progress: 0 },
-  { time: 0.2, progress: 0.2 },
-  { time: 0.32, progress: 0.32 },
-  { time: 0.70, progress: 0.32 },
-  { time: 0.88, progress: 0.70 },
-  { time: 0.96, progress: 0.88 },
-  { time: 1, progress: 1 },
+  makePoint(0, 0), makePoint(.2, .2), makePoint(.32, .32),
+  makePoint(.70, .32), makePoint(.88, .70), makePoint(.96, .88), makePoint(1, 1),
 ]
 function evaluateCameraCurve(time: number, points: CameraCurvePoint[]) {
-  const p = [...points].sort((a, b) => a.time - b.time)
+  const p = points
   const t = THREE.MathUtils.clamp(time, 0, 1)
   for (let i = 0; i < p.length - 1; i++) {
     const a = p[i], b = p[i + 1]
     if (t <= b.time) {
-      const raw = THREE.MathUtils.clamp((t - a.time) / Math.max(0.001, b.time - a.time), 0, 1)
-      const eased = raw * raw * (3 - 2 * raw)
-      return THREE.MathUtils.lerp(a.progress, b.progress, eased)
+      const span = b.time - a.time
+      const u = THREE.MathUtils.clamp((t - a.time) / Math.max(.001, span), 0, 1)
+      const c1 = THREE.MathUtils.clamp(a.time + span * a.outgoing.x, a.time, b.time)
+      const c2 = THREE.MathUtils.clamp(b.time + span * b.incoming.x, a.time, b.time)
+      const y1 = THREE.MathUtils.clamp(a.progress + span * a.outgoing.y, 0, 1)
+      const y2 = THREE.MathUtils.clamp(b.progress + span * b.incoming.y, 0, 1)
+      const v = 1 - u
+      return v*v*v*a.progress + 3*v*v*u*y1 + 3*v*u*u*y2 + u*u*u*b.progress
     }
   }
   return 1
 }
 function CameraCurveEditor({ points, onChange, onClose }: { points: CameraCurvePoint[]; onChange: (points: CameraCurvePoint[]) => void; onClose: () => void }) {
-  const [dragging, setDragging] = useState<number | null>(null)
+  const [drag, setDrag] = useState<{ index: number; handle: 'point'|'in'|'out' } | null>(null)
+  const [selected, setSelected] = useState(2)
   const svg = useRef<SVGSVGElement>(null)
-  const width = 720, height = 260, left = 42, right = 18, top = 18, bottom = 34
-  const px = (v: number) => left + v * (width - left - right)
-  const py = (v: number) => top + (1 - v) * (height - top - bottom)
-  const ordered = [...points].sort((a, b) => a.time - b.time)
-  const path = ordered.map((p, i) => {
-    if (!i) return `M ${px(p.time)} ${py(p.progress)}`
-    const prev = ordered[i - 1], dx = px(p.time) - px(prev.time)
-    return `C ${px(prev.time) + dx / 3} ${py(prev.progress)}, ${px(p.time) - dx / 3} ${py(p.progress)}, ${px(p.time)} ${py(p.progress)}`
+  const width=720,height=260,left=42,right=18,top=18,bottom=34
+  const px=(v:number)=>left+v*(width-left-right)
+  const py=(v:number)=>top+(1-v)*(height-top-bottom)
+  const ordered=points
+  const path=ordered.map((p,i)=>{
+    if(!i)return `M ${px(p.time)} ${py(p.progress)}`
+    const prev=ordered[i-1],span=p.time-prev.time
+    const x1=px(prev.time+span*prev.outgoing.x),y1=py(THREE.MathUtils.clamp(prev.progress+span*prev.outgoing.y,0,1))
+    const x2=px(p.time+span*p.incoming.x),y2=py(THREE.MathUtils.clamp(p.progress+span*p.incoming.y,0,1))
+    return `C ${x1} ${y1}, ${x2} ${y2}, ${px(p.time)} ${py(p.progress)}`
   }).join(' ')
-  const movePoint = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (dragging === null || dragging === 0 || dragging === points.length - 1 || !svg.current) return
-    const rect = svg.current.getBoundingClientRect()
-    const x = (event.clientX - rect.left) / rect.width * width
-    const y = (event.clientY - rect.top) / rect.height * height
-    const next = [...points]
-    const min = next[dragging - 1].time + 0.025
-    const max = next[dragging + 1].time - 0.025
-    next[dragging] = {
-      time: THREE.MathUtils.clamp((x - left) / (width - left - right), min, max),
-      progress: THREE.MathUtils.clamp(1 - (y - top) / (height - top - bottom), 0, 1),
+  const move=(event:React.PointerEvent<SVGSVGElement>)=>{
+    if(!drag||!svg.current)return
+    const rect=svg.current.getBoundingClientRect()
+    const x=(event.clientX-rect.left)/rect.width*width
+    const y=(event.clientY-rect.top)/rect.height*height
+    const t=THREE.MathUtils.clamp((x-left)/(width-left-right),0,1)
+    const v=THREE.MathUtils.clamp(1-(y-top)/(height-top-bottom),0,1)
+    const next=points.map(p=>({...p,incoming:{...p.incoming},outgoing:{...p.outgoing}}))
+    const p=next[drag.index]
+    if(drag.handle==='point' && drag.index>0 && drag.index<next.length-1){
+      p.time=THREE.MathUtils.clamp(t,next[drag.index-1].time+.025,next[drag.index+1].time-.025)
+      p.progress=v
+    } else if(drag.handle==='in' && drag.index>0){
+      const span=p.time-next[drag.index-1].time
+      p.incoming={x:THREE.MathUtils.clamp((t-p.time)/span,-.48,-.02),y:(v-p.progress)/span}
+    } else if(drag.handle==='out' && drag.index<next.length-1){
+      const span=next[drag.index+1].time-p.time
+      p.outgoing={x:THREE.MathUtils.clamp((t-p.time)/span,.02,.48),y:(v-p.progress)/span}
     }
     onChange(next)
   }
+  const selectedPoint=points[selected]
   return <div className="camera-curve-editor" role="dialog" aria-label="Camera journey curve editor">
-    <div className="camera-curve-head"><div><span>DEVELOPMENT TOOL</span><strong>CAMERA JOURNEY CURVE</strong><small>Drag the diamonds to change when the camera moves and how far it travels.</small></div><button type="button" onClick={onClose} aria-label="Close curve editor">×</button></div>
-    <svg ref={svg} viewBox={`0 0 ${width} ${height}`} onPointerMove={movePoint} onPointerUp={() => setDragging(null)} onPointerCancel={() => setDragging(null)} onPointerLeave={() => setDragging(null)}>
-      {[0,.25,.5,.75,1].map(v => <g key={v}><line x1={left} x2={width-right} y1={py(v)} y2={py(v)} className="curve-grid"/><text x={left-10} y={py(v)+4} textAnchor="end" className="curve-axis">{Math.round(v*100)}%</text><text x={px(v)} y={height-10} textAnchor="middle" className="curve-axis">{(v*18).toFixed(v===0||v===1?0:1)}s</text></g>)}
+    <div className="camera-curve-head"><div><span>DEVELOPMENT TOOL</span><strong>CAMERA JOURNEY CURVE</strong><small>Select a diamond, then drag its tangent handles to shape acceleration and braking.</small></div><button type="button" onClick={onClose} aria-label="Close curve editor">×</button></div>
+    <svg ref={svg} viewBox={`0 0 ${width} ${height}`} onPointerMove={move} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)}>
+      {[0,.25,.5,.75,1].map(v=><g key={v}><line x1={left} x2={width-right} y1={py(v)} y2={py(v)} className="curve-grid"/><text x={left-10} y={py(v)+4} textAnchor="end" className="curve-axis">{Math.round(v*100)}%</text><text x={px(v)} y={height-10} textAnchor="middle" className="curve-axis">{(v*18).toFixed(v===0||v===1?0:1)}s</text></g>)}
       <path d={path} className="camera-curve-line"/>
-      {ordered.map((p,i) => <circle key={i} cx={px(p.time)} cy={py(p.progress)} r={i===0||i===ordered.length-1?5:7} className={i===0||i===ordered.length-1?"curve-endpoint":"curve-keyframe"} onPointerDown={e => { if(i===0||i===ordered.length-1)return; e.preventDefault(); setDragging(i); e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId) }}/>)}
+      {([['in',selectedPoint.incoming],['out',selectedPoint.outgoing]] as const).map(([kind,h])=>{
+        const span=kind==='in'?selected>0?points[selected].time-points[selected-1].time:0:selected<points.length-1?points[selected+1].time-points[selected].time:0
+        if(!span)return null
+        const x=px(selectedPoint.time+span*h.x),y=py(THREE.MathUtils.clamp(selectedPoint.progress+span*h.y,0,1))
+        return <g key={kind}><line x1={px(selectedPoint.time)} y1={py(selectedPoint.progress)} x2={x} y2={y} className="curve-handle-line"/><circle cx={x} cy={y} r="6" className="curve-handle" onPointerDown={e=>{e.preventDefault();setDrag({index:selected,handle:kind});e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId)}}/></g>
+      })}
+      {ordered.map((p,i)=><circle key={i} cx={px(p.time)} cy={py(p.progress)} r={i===selected?9:6} className={i===selected?'curve-keyframe selected':i===0||i===ordered.length-1?'curve-endpoint':'curve-keyframe'} onPointerDown={e=>{setSelected(i);if(i===0||i===ordered.length-1)return;e.preventDefault();setDrag({index:i,handle:'point'});e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId)}}/>)}
     </svg>
-    <div className="camera-curve-footer"><span>TIME → 18-SECOND JOURNEY</span><span>HEIGHT → CAMERA PATH PROGRESS</span><button type="button" onClick={() => onChange(initialCameraCurve)}>RESET CURVE</button></div>
+    <div className="camera-curve-footer"><span>TIME → 18-SECOND JOURNEY</span><span>HEIGHT → CAMERA PATH</span><button type="button" onClick={()=>{onChange(initialCameraCurve);setSelected(2)}}>RESET CURVE</button></div>
   </div>
 }
-
 function Player({ onNearby, onFrameReady, playerPosition, descentProgress, cameraCurve }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]> }) {
   const player = useRef<THREE.Group>(null!)
   const visual = useRef<THREE.Group>(null!)
@@ -420,7 +442,7 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress, camer
         journeyLookTarget.copy(cameraTarget)
       }
     }
-    const cameraDamping = 1 - Math.exp(-5.2 * frameDelta)
+    const cameraDamping = 1 - Math.exp(-12 * frameDelta)
     camera.position.lerp(journeyCameraPosition, cameraDamping)
     blendedCameraTarget.lerp(journeyLookTarget, cameraDamping)
     camera.lookAt(blendedCameraTarget)
@@ -492,7 +514,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress,
       <fog attach="fog" args={['#10172c', 19, 43]} />
       <ambientLight intensity={0.8} color="#9ba9df" />
       <directionalLight position={[-7, 14, 5]} intensity={2.0} color="#ffd9b0" />
-      <Stars radius={75} depth={45} count={280} factor={2.2} saturation={0.15} fade speed={0.12} />
+      <Stars radius={75} depth={45} count={160} factor={1.8} saturation={0.15} fade speed={0.12} />
       <SkyBranchScene />
       <mesh position={[0, -0.65, 0]} receiveShadow><cylinderGeometry args={[17, 13, 2, 9, 1]} /><meshStandardMaterial color="#29394a" roughness={1} flatShading /></mesh>
       <mesh position={[0, 0.38, 0]} receiveShadow><cylinderGeometry args={[15.5, 16.5, 0.25, 9]} /><meshStandardMaterial color="#53634f" roughness={1} flatShading /></mesh>
@@ -629,7 +651,7 @@ function App() {
             trigger: '.descent-section',
             start: 'top top',
             end: '+=300%',
-            scrub: 0.35,
+            scrub: 0.12,
             pin: true,
             anticipatePin: 1,
             onUpdate: (self) => {
