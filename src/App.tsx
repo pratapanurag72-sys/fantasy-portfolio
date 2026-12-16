@@ -695,7 +695,7 @@ function App() {
         })
         descent
           .fromTo('.world-canvas-layer', { autoAlpha: 0 }, { autoAlpha: 1, ease: 'none', duration: 0.12 }, 0.24)
-          .to('.descent-section', { '--descent-cover': 0, ease: 'none', duration: 0.42 }, 0.58)
+          .to('.descent-section', { '--descent-cover': 0, ease: 'none', duration: 0.14 }, 0.18)
           .to('.descent-copy', { yPercent: -35, autoAlpha: 0, ease: 'none', duration: 0.24 }, 0)
           .fromTo('.descent-stars', { yPercent: 20, opacity: 0.15 }, { yPercent: -35, opacity: 0.8, ease: 'none', duration: 1 }, 0)
           .fromTo('.cloud-back', { yPercent: 38, scale: 1.08 }, { yPercent: -58, scale: 1.42, ease: 'none', duration: 0.9 }, 0.02)
