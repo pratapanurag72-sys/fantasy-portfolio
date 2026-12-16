@@ -99,8 +99,9 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   )
 }
 
-function SkyBird({ position, flutter = false, phase = 0 }: { position: [number, number, number]; flutter?: boolean; phase?: number }) {
+function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { position: [number, number, number]; flutter?: boolean; phase?: number; scale?: number }) {
   const bird = useRef<THREE.Group>(null!)
+  const head = useRef<THREE.Group>(null!)
   const leftWing = useRef<THREE.Group>(null!)
   const rightWing = useRef<THREE.Group>(null!)
   useFrame(({ clock }, delta) => {
@@ -113,12 +114,15 @@ function SkyBird({ position, flutter = false, phase = 0 }: { position: [number, 
     if (leftWing.current) leftWing.current.rotation.z = THREE.MathUtils.damp(leftWing.current.rotation.z, flap, 12, delta)
     if (rightWing.current) rightWing.current.rotation.z = THREE.MathUtils.damp(rightWing.current.rotation.z, -flap, 12, delta)
     if (bird.current && !flutter) bird.current.rotation.z = Math.sin(t * 1.1) * 0.035
+    if (head.current) head.current.rotation.z = !flutter && Math.sin(t * 1.7 + phase) > 0.78 ? -0.28 : 0
   })
   return (
-    <group ref={bird} position={position}>
+    <group ref={bird} position={position} scale={scale}>
       <mesh castShadow><sphereGeometry args={[0.19, 8, 6]} /><meshStandardMaterial color="#302b35" roughness={0.9} /></mesh>
-      <mesh position={[0.13, 0.12, 0]}><sphereGeometry args={[0.12, 8, 6]} /><meshStandardMaterial color="#423847" roughness={0.9} /></mesh>
-      <mesh position={[0.24, 0.1, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 5]} /><meshStandardMaterial color="#d5a66f" /></mesh>
+      <group ref={head} position={[0.13, 0.12, 0]}>
+        <mesh><sphereGeometry args={[0.12, 8, 6]} /><meshStandardMaterial color="#423847" roughness={0.9} /></mesh>
+        <mesh position={[0.11, -0.02, 0.015]} rotation={[0, 0, -0.12]}><coneGeometry args={[0.045, 0.16, 5]} /><meshStandardMaterial color="#d5a66f" /></mesh>
+      </group>
       <mesh position={[-0.2, 0.04, 0]} rotation={[0, 0, -0.6]}><coneGeometry args={[0.09, 0.3, 5]} /><meshStandardMaterial color="#423847" /></mesh>
       <group ref={leftWing} position={[-0.02, 0.04, 0.1]}>
         <mesh position={[-0.02, 0.02, 0.08]} rotation={[0.25, 0, -0.28]}><sphereGeometry args={[0.16, 7, 5]} /><meshStandardMaterial color="#625064" roughness={0.95} /></mesh>
@@ -133,6 +137,10 @@ function SkyBird({ position, flutter = false, phase = 0 }: { position: [number, 
 
 function SkyBranchScene() {
   const branchGroup = useRef<THREE.Group>(null!)
+  const leaves: [number, number, number][] = [
+    [-2.35, 0.35, 0.16], [-1.8, 0.55, -0.1], [-0.8, 0.38, 0.12],
+    [0.15, 0.72, -0.12], [1.15, 0.9, 0.14], [2.05, 1.2, -0.08],
+  ]
   const branchCurve = useMemo(() => new THREE.CatmullRomCurve3([
     new THREE.Vector3(-3.4, -0.35, 0),
     new THREE.Vector3(-2.1, -0.05, 0.05),
@@ -147,14 +155,11 @@ function SkyBranchScene() {
     branchGroup.current.rotation.x = THREE.MathUtils.damp(branchGroup.current.rotation.x, 0.12 + Math.sin(t * 0.55) * 0.012, 3, delta)
   })
   return (
-    <group ref={branchGroup} position={[-5.8, 15.2, 9.2]} rotation={[0.12, 0.04, -0.08]}>
+    <group ref={branchGroup} position={[-2.8, 16.2, 10.9]} rotation={[0.12, 0.04, -0.08]}>
       <mesh castShadow><tubeGeometry args={[branchCurve, 32, 0.16, 7, false]} /><meshStandardMaterial color="#49313a" roughness={1} /></mesh>
       <mesh position={[-1.25, 0.48, 0]} rotation={[0, 0, 0.55]}><cylinderGeometry args={[0.055, 0.1, 1.4, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
       <mesh position={[1.55, 0.82, 0.02]} rotation={[0, 0, -0.62]}><cylinderGeometry args={[0.045, 0.085, 1.15, 6]} /><meshStandardMaterial color="#59404a" /></mesh>
-      {[
-        [-2.35, 0.35, 0.16], [-1.8, 0.55, -0.1], [-0.8, 0.38, 0.12],
-        [0.15, 0.72, -0.12], [1.15, 0.9, 0.14], [2.05, 1.2, -0.08],
-      ].map(([x, y, z], i) => (
+      {leaves.map(([x, y, z], i) => (
         <mesh key={i} position={[x, y, z]} rotation={[0.2, 0, (i % 2 ? -1 : 1) * 0.55]} scale={[0.8, 1.25, 0.65]}>
           <sphereGeometry args={[0.23, 7, 5]} /><meshStandardMaterial color={i % 2 ? "#526b58" : "#66765a"} roughness={1} />
         </mesh>
