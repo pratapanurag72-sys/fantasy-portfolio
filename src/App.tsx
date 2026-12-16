@@ -455,6 +455,11 @@ function App() {
               const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
               if (layer) layer.style.pointerEvents = self.progress >= 0.98 ? 'auto' : 'none'
             },
+            onRefresh: (self) => {
+              descentProgress.current = self.progress
+              const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
+              if (layer) layer.style.pointerEvents = self.progress >= 0.98 ? 'auto' : 'none'
+            },
           },
         })
         descent
