@@ -516,7 +516,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress,
       <fog attach="fog" args={['#10172c', 19, 43]} />
       <ambientLight intensity={0.8} color="#9ba9df" />
       <directionalLight position={[-7, 14, 5]} intensity={2.0} color="#ffd9b0" />
-      <Stars radius={75} depth={45} count={160} factor={1.8} saturation={0.15} fade speed={0.12} />
+      <Stars radius={75} depth={45} count={40} factor={1.2} saturation={0.05} fade speed={0} />
       <SkyBranchScene />
       <mesh position={[0, -0.65, 0]} receiveShadow><cylinderGeometry args={[17, 13, 2, 9, 1]} /><meshStandardMaterial color="#29394a" roughness={1} flatShading /></mesh>
       <mesh position={[0, 0.38, 0]} receiveShadow><cylinderGeometry args={[15.5, 16.5, 0.25, 9]} /><meshStandardMaterial color="#53634f" roughness={1} flatShading /></mesh>
@@ -682,8 +682,6 @@ function App() {
           .fromTo('.cloud-back', { yPercent: 38, scale: 1.08 }, { yPercent: -58, scale: 1.42, ease: 'none', duration: 0.9 }, 0.02)
           .fromTo('.cloud-mid', { yPercent: 62, scale: 0.92 }, { yPercent: -82, scale: 1.48, ease: 'none', duration: 0.88 }, 0.08)
           .fromTo('.cloud-front', { yPercent: 92, scale: 0.82 }, { yPercent: -112, scale: 1.58, ease: 'none', duration: 0.86 }, 0.12)
-          .fromTo('.cloud-veil-left', { yPercent: 48, xPercent: -4 }, { yPercent: -76, xPercent: 8, ease: 'none', duration: 0.88 }, 0.03)
-          .fromTo('.cloud-veil-right', { yPercent: 68, xPercent: 5 }, { yPercent: -92, xPercent: -7, ease: 'none', duration: 0.9 }, 0.1)
           .to('.descent-section', { backgroundColor: '#0A1020', ease: 'none', duration: 0.35 }, 0.55)
           // Keep the bird encounter clear, then bring the cloud layers back for the fast dive.
           .to('.cloud-bank', { keyframes: [
@@ -749,7 +747,7 @@ function App() {
       {import.meta.env.DEV && <button className="curve-editor-toggle" type="button" onClick={() => setCurveEditorOpen(v => !v)}>⌁ CAMERA CURVE</button>}
       {import.meta.env.DEV && curveEditorOpen && <CameraCurveEditor points={cameraCurvePoints} onChange={updateCameraCurve} onClose={() => setCurveEditorOpen(false)} />}
       <div className="world-canvas-layer">
-        <Canvas frameloop={!worldBooted || worldActive ? 'always' : 'demand'} camera={{ position: [0, 32, 24], fov: 55 }} dpr={0.75} gl={{ antialias: false, powerPreference: "low-power" }}>
+        <Canvas frameloop={!worldBooted || worldActive ? 'always' : 'demand'} camera={{ position: [0, 32, 24], fov: 55 }} dpr={0.55} gl={{ antialias: false, powerPreference: "low-power" }}>
           <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} invalidateRef={invalidateWorld} />
         </Canvas>
       </div>
@@ -846,8 +844,6 @@ function App() {
             <div className="cloud-bank cloud-back" />
             <div className="cloud-bank cloud-mid" />
             <div className="cloud-bank cloud-front" />
-            <div className="cloud-bank cloud-veil cloud-veil-left" />
-            <div className="cloud-bank cloud-veil cloud-veil-right" />
           </div>
           <div className="descent-stars" />
           <div className="descent-copy">
