@@ -99,7 +99,7 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   )
 }
 
-function SkyBird({ position, flutter = false, phase = 0, scale = 1.25, descentProgress }: { position: [number, number, number]; flutter?: boolean; phase?: number; scale?: number; descentProgress: React.MutableRefObject<number> }) {
+function SkyBird({ position, flutter = false, phase = 0, scale = 1.25 }: { position: [number, number, number]; flutter?: boolean; phase?: number; scale?: number }) {
   const bird = useRef<THREE.Group>(null!)
   const head = useRef<THREE.Group>(null!)
   const leftWing = useRef<THREE.Group>(null!)
@@ -181,7 +181,7 @@ function SkyBird({ position, flutter = false, phase = 0, scale = 1.25, descentPr
   )
 }
 
-function SkyBranchScene({ descentProgress }: { descentProgress: React.MutableRefObject<number> }) {
+function SkyBranchScene() {
   const branchGroup = useRef<THREE.Group>(null!)
   const leaves: [number, number, number][] = [
     [-2.35, 0.35, 0.16], [-1.8, 0.55, -0.1], [-0.8, 0.38, 0.12],
@@ -212,9 +212,9 @@ function SkyBranchScene({ descentProgress }: { descentProgress: React.MutableRef
           <sphereGeometry args={[0.23, 7, 5]} /><meshStandardMaterial color={i % 2 ? "#718d70" : "#91a47a"} emissive="#263c2b" emissiveIntensity={0.32} roughness={1} />
         </mesh>
       ))}
-      <SkyBird position={[-0.75, 0.35, 0.3]} phase={0.4} descentProgress={descentProgress} />
-      <SkyBird position={[0.85, 0.68, -0.2]} phase={1.8} descentProgress={descentProgress} />
-      <SkyBird position={[2.2, 1.35, 0.1]} flutter phase={3.2} descentProgress={descentProgress} />
+      <SkyBird position={[-0.75, 0.35, 0.3]} phase={0.4} />
+      <SkyBird position={[0.85, 0.68, -0.2]} phase={1.8} />
+      <SkyBird position={[2.2, 1.35, 0.1]} flutter phase={3.2} />
     </group>
   )
 }
@@ -512,7 +512,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress,
       <ambientLight intensity={0.8} color="#9ba9df" />
       <directionalLight position={[-7, 14, 5]} intensity={2.0} color="#ffd9b0" />
       <Stars radius={75} depth={45} count={40} factor={1.2} saturation={0.05} fade speed={0} />
-      <SkyBranchScene descentProgress={descentProgress} />
+      <SkyBranchScene />
       <mesh position={[0, -0.65, 0]} receiveShadow><cylinderGeometry args={[17, 13, 2, 9, 1]} /><meshStandardMaterial color="#29394a" roughness={1} flatShading /></mesh>
       <mesh position={[0, 0.38, 0]} receiveShadow><cylinderGeometry args={[15.5, 16.5, 0.25, 9]} /><meshStandardMaterial color="#53634f" roughness={1} flatShading /></mesh>
       <mesh position={[0, 0.52, 0]} receiveShadow><cylinderGeometry args={[4.4, 4.8, 0.18, 8]} /><meshStandardMaterial color="#5a5360" roughness={0.95} /></mesh>
