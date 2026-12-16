@@ -427,15 +427,23 @@ function App() {
           ease: 'none',
           scrollTrigger: { trigger: '.resume-hero', start: 'top top', end: 'bottom 20%', scrub: 1 },
         })
-        gsap.fromTo('.descent-stars',
-          { y: 55, opacity: 0.15 },
-          {
-            y: -55,
-            opacity: 0.7,
-            ease: 'none',
-            scrollTrigger: { trigger: '.descent-section', start: 'top bottom', end: 'bottom top', scrub: 1 },
+        const descent = gsap.timeline({
+          scrollTrigger: {
+            trigger: '.descent-section',
+            start: 'top top',
+            end: '+=155%',
+            scrub: 1,
+            pin: true,
+            anticipatePin: 1,
           },
-        )
+        })
+        descent
+          .to('.descent-copy', { yPercent: -35, autoAlpha: 0, ease: 'none', duration: 0.24 }, 0)
+          .fromTo('.descent-stars', { yPercent: 20, opacity: 0.15 }, { yPercent: -35, opacity: 0.8, ease: 'none', duration: 1 }, 0)
+          .fromTo('.cloud-back', { yPercent: 32, scale: 1.15, autoAlpha: 0.12 }, { yPercent: -38, scale: 1.8, autoAlpha: 0.9, ease: 'none', duration: 0.72 }, 0.05)
+          .fromTo('.cloud-mid', { yPercent: 58, scale: 0.95, autoAlpha: 0.05 }, { yPercent: -62, scale: 2.05, autoAlpha: 1, ease: 'none', duration: 0.72 }, 0.16)
+          .fromTo('.cloud-front', { yPercent: 88, scale: 0.8, autoAlpha: 0 }, { yPercent: -95, scale: 2.7, autoAlpha: 0.92, ease: 'none', duration: 0.72 }, 0.3)
+          .to('.descent-section', { backgroundColor: '#111c2b', ease: 'none', duration: 0.35 }, 0.55)
         gsap.to('.scroll-progress', {
           scaleX: 1,
           ease: 'none',
@@ -501,7 +509,16 @@ function App() {
           </div>
         </section>
         <section className="descent-section" aria-label="Transition to 3D portfolio">
-          <div className="descent-stars" /><Reveal><span className="resume-kicker"><i /> 04 / THE PORTFOLIO</span><h2>Words can only tell<br/>you <em>so much.</em></h2><p>Now, step into the world where the work lives.</p><a className="descent-link" href="#world">DESCEND INTO THE WORLD <span>↓</span></a></Reveal><div className="descent-coordinate">THE NEXT CHAPTER <span>↓</span></div>
+          <div className="descent-clouds" aria-hidden="true">
+            <div className="cloud-bank cloud-back" />
+            <div className="cloud-bank cloud-mid" />
+            <div className="cloud-bank cloud-front" />
+          </div>
+          <div className="descent-stars" />
+          <div className="descent-copy">
+            <Reveal><span className="resume-kicker"><i /> 04 / THE PORTFOLIO</span><h2>Words can only tell<br/>you <em>so much.</em></h2><p>Now, step into the world where the work lives.</p><a className="descent-link" href="#world">DESCEND INTO THE WORLD <span>↓</span></a></Reveal>
+            <div className="descent-coordinate">THE NEXT CHAPTER <span>↓</span></div>
+          </div>
         </section>
       </section>
       <section className="world-section" id="world">
