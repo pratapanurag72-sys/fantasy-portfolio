@@ -43,8 +43,12 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
         <meshStandardMaterial color={zone.color} emissive={zone.color} emissiveIntensity={active ? 1.8 : 0.55} transparent opacity={0.72} />
       </mesh>
       <mesh ref={portalGlow} position={[0, 1.75, -0.025]}>
-        <circleGeometry args={[0.88, 48]} />
-        <meshBasicMaterial color={zone.color} transparent opacity={0.12} side={THREE.DoubleSide} />
+        <circleGeometry args={[0.88, 64]} />
+        <meshBasicMaterial color={zone.color} transparent opacity={0.34} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 1.75, -0.018]}>
+        <circleGeometry args={[0.62, 64]} />
+        <meshBasicMaterial color={zone.color} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[1.5, 1.7, 0.22, 6]} />
