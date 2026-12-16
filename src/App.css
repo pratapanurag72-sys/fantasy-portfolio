@@ -268,3 +268,8 @@ kbd{
 .camera-curve-footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#9daabd;font-size:8px;letter-spacing:1px}
 .camera-curve-footer button{margin-left:auto;padding:7px 10px;border:1px solid rgba(213,169,120,.35);border-radius:6px;background:rgba(213,169,120,.08);color:#e8c99e;font:700 8px Manrope,sans-serif;letter-spacing:1px;cursor:pointer}
 @media(max-width:600px){.camera-curve-editor{right:8px;bottom:58px;width:calc(100vw - 16px);padding:13px}.camera-curve-footer{gap:8px}.camera-curve-footer button{margin-left:0}}
+
+
+.curve-handle-line{stroke:rgba(109,215,231,.72);stroke-width:1.5;stroke-dasharray:4 3}
+.curve-handle{fill:#f3c77f;stroke:#fff0d8;stroke-width:1.5;cursor:grab;filter:drop-shadow(0 0 6px rgba(243,199,127,.7))}
+.curve-keyframe.selected{stroke:#fff1ce;stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(109,215,231,.85));cursor:grab}
