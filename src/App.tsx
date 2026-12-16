@@ -13,14 +13,37 @@ const zones: Zone[] = [
 ]
 
 function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnter: (zone: Zone) => void }) {
+  const outerRing = useRef<THREE.Mesh>(null!)
+  const innerRing = useRef<THREE.Mesh>(null!)
+  const portalGlow = useRef<THREE.Mesh>(null!)
+
+  useFrame(({ clock }, delta) => {
+    const time = clock.elapsedTime
+    if (outerRing.current) {
+      outerRing.current.rotation.z += delta * 0.22
+      outerRing.current.rotation.y = Math.sin(time * 0.65 + zone.position[0]) * 0.035
+    }
+    if (innerRing.current) {
+      innerRing.current.rotation.z -= delta * 0.34
+    }
+    if (portalGlow.current) {
+      const pulse = 1 + Math.sin(time * 1.7 + zone.position[2]) * 0.025
+      portalGlow.current.scale.set(pulse, pulse, 1)
+    }
+  })
+
   return (
     <group position={zone.position}>
-      <mesh position={[0, 1.75, 0]}>
+      <mesh ref={outerRing} position={[0, 1.75, 0]}>
         <torusGeometry args={[1.05, 0.13, 12, 48]} />
         <meshStandardMaterial color={zone.color} emissive={zone.color} emissiveIntensity={active ? 2.2 : 0.8} metalness={0.5} roughness={0.25} />
       </mesh>
-      <mesh position={[0, 1.75, 0]}>
-        <circleGeometry args={[0.92, 48]} />
+      <mesh ref={innerRing} position={[0, 1.75, 0]} rotation={[0, 0, Math.PI / 4]}>
+        <torusGeometry args={[0.78, 0.035, 8, 48]} />
+        <meshStandardMaterial color={zone.color} emissive={zone.color} emissiveIntensity={active ? 1.8 : 0.55} transparent opacity={0.72} />
+      </mesh>
+      <mesh ref={portalGlow} position={[0, 1.75, -0.025]}>
+        <circleGeometry args={[0.88, 48]} />
         <meshBasicMaterial color={zone.color} transparent opacity={0.12} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -40,7 +63,6 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
     </group>
   )
 }
-
 function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return (
     <group position={position} scale={scale}>
