@@ -246,7 +246,6 @@ kbd{
 
 
 /* Private development-only camera curve editor */
-.curve-editor-toggle{position:fixed;z-index:30;right:18px;bottom:18px;padding:10px 14px;border:1px solid rgba(224,190,145,.55);border-radius:8px;background:rgba(12,19,33,.94);color:#f1d4a9;font:700 10px Manrope,sans-serif;letter-spacing:1.2px;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.35)}
 .camera-curve-editor{position:fixed;z-index:40;right:18px;bottom:64px;width:min(760px,calc(100vw - 36px));padding:18px 20px 14px;border:1px solid rgba(213,169,120,.42);border-radius:14px;background:linear-gradient(145deg,rgba(19,29,46,.98),rgba(7,12,24,.98));color:#eee5d7;box-shadow:0 24px 80px rgba(0,0,0,.55);backdrop-filter:blur(18px);font-family:Manrope,sans-serif}
 .camera-curve-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
 .camera-curve-head span{display:block;color:#d5a978;font-size:8px;letter-spacing:1.8px;margin-bottom:5px}
