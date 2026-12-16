@@ -99,7 +99,7 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   )
 }
 
-function Player({ onNearby, onFrameReady, playerPosition }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3> }) {
+function Player({ onNearby, onFrameReady, playerPosition, descentProgress }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number> }) {
   const player = useRef<THREE.Group>(null!)
   const visual = useRef<THREE.Group>(null!)
   const verticalVelocity = useRef(0)
@@ -115,12 +115,16 @@ function Player({ onNearby, onFrameReady, playerPosition }: { onNearby: (zone: Z
   const pitch = useRef(0.48)
   const cameraTarget = useMemo(() => new THREE.Vector3(), [])
   const desiredCamera = useMemo(() => new THREE.Vector3(), [])
+  const aerialCamera = useMemo(() => new THREE.Vector3(0, 32, 24), [])
+  const aerialTarget = useMemo(() => new THREE.Vector3(0, 0.5, 0), [])
+  const blendedCameraTarget = useMemo(() => new THREE.Vector3(), [])
   const nearbyId = useRef<string | null>(null)
   const readyFrames = useRef(0)
   const hasReportedReady = useRef(false)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (descentProgress.current < 0.98) return
       const key = e.key.toLowerCase()
       const code = e.code.toLowerCase()
       if (code === 'keyw' || code === 'keya' || code === 'keys' || code === 'keyd') keys.current[code.slice(3)] = true
@@ -144,7 +148,7 @@ function Player({ onNearby, onFrameReady, playerPosition }: { onNearby: (zone: Z
       }
     }
     const moveCamera = (e: PointerEvent) => {
-      if (e.buttons !== 1) return
+      if (descentProgress.current < 0.98 || e.buttons !== 1) return
       yaw.current -= e.movementX * 0.005
       pitch.current = THREE.MathUtils.clamp(pitch.current + e.movementY * 0.003, 0.12, 1.05)
     }
@@ -240,8 +244,10 @@ function Player({ onNearby, onFrameReady, playerPosition }: { onNearby: (zone: Z
       1.2 + Math.sin(pitch.current) * radius,
       player.current.position.z + Math.cos(yaw.current) * radius * Math.cos(pitch.current),
     )
-    camera.position.lerp(desiredCamera, 1 - Math.exp(-8 * frameDelta))
-    camera.lookAt(cameraTarget)
+    const descent = THREE.MathUtils.clamp(descentProgress.current, 0, 1)
+    blendedCameraTarget.lerpVectors(aerialTarget, cameraTarget, descent)
+    camera.position.lerpVectors(aerialCamera, desiredCamera, descent)
+    camera.lookAt(blendedCameraTarget)
   })
 
   return (
@@ -302,7 +308,7 @@ function Player({ onNearby, onFrameReady, playerPosition }: { onNearby: (zone: Z
   )
 }
 
-function World({ onNearby, onEnter, onFrameReady, activeZoneId }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null }) {
+function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null; descentProgress: React.MutableRefObject<number> }) {
   const playerPosition = useRef(new THREE.Vector3(0, 0, 1))
   return (
     <>
@@ -323,7 +329,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId }: { onNearby: (z
         return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
       })}
       {zones.map((zone) => <Portal key={zone.id} zone={zone} active={activeZoneId === zone.id} playerPosition={playerPosition} onEnter={onEnter} />)}
-      <Player onNearby={onNearby} onFrameReady={onFrameReady} playerPosition={playerPosition} />
+      <Player onNearby={onNearby} onFrameReady={onFrameReady} playerPosition={playerPosition} descentProgress={descentProgress} />
     </>
   )
 }
@@ -369,6 +375,7 @@ function App() {
   const worldReady = useRef(false)
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const motionRoot = useRef<HTMLElement>(null)
+  const descentProgress = useRef(0)
 
   const beginLoading = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -401,6 +408,11 @@ function App() {
     if (!root) return
 
     const media = gsap.matchMedia()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      descentProgress.current = 1
+      const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
+      if (layer) { layer.style.opacity = '1'; layer.style.visibility = 'visible'; layer.style.pointerEvents = 'auto' }
+    }
     media.add('(prefers-reduced-motion: no-preference)', () => {
       const context = gsap.context(() => {
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } })
@@ -438,9 +450,16 @@ function App() {
             scrub: 1,
             pin: true,
             anticipatePin: 1,
+            onUpdate: (self) => {
+              descentProgress.current = self.progress
+              const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
+              if (layer) layer.style.pointerEvents = self.progress >= 0.98 ? 'auto' : 'none'
+            },
           },
         })
         descent
+          .fromTo('.world-canvas-layer', { autoAlpha: 0 }, { autoAlpha: 1, ease: 'none', duration: 0.48 }, 0.48)
+          .to('.descent-section', { '--descent-cover': 0, ease: 'none', duration: 0.42 }, 0.58)
           .to('.descent-copy', { yPercent: -35, autoAlpha: 0, ease: 'none', duration: 0.24 }, 0)
           .fromTo('.descent-stars', { yPercent: 20, opacity: 0.15 }, { yPercent: -35, opacity: 0.8, ease: 'none', duration: 1 }, 0)
           .fromTo('.cloud-back', { yPercent: 32, scale: 1.15, autoAlpha: 0.12 }, { yPercent: -38, scale: 1.8, autoAlpha: 0.9, ease: 'none', duration: 0.72 }, 0.05)
@@ -472,6 +491,11 @@ function App() {
   return (
     <main ref={motionRoot} className="portfolio-shell">
       <div className="scroll-progress" aria-hidden="true" />
+      <div className="world-canvas-layer">
+        <Canvas shadows camera={{ position: [0, 32, 24], fov: 55 }} dpr={[1, 1.25]}>
+          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} />
+        </Canvas>
+      </div>
       <section className="resume-experience" id="top">
         <nav className="resume-nav">
           <a className="resume-brand" href="#top"><span>✦</span> CREATIVE PORTFOLIO</a>
@@ -575,9 +599,6 @@ function App() {
       </section>
       <section className="world-section" id="world">
         <div className="world-section-label"><span>THE INTERACTIVE PORTFOLIO</span><a href="#top">↑ BACK TO RESUME</a></div>
-      <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
-        <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} />
-      </Canvas>
       <div className={`loading-screen${isLoading ? ' is-visible' : ''}`} aria-live="polite" aria-hidden={!isLoading}>
         <div className="loading-content">
           <div className="loading-sigil">✦</div>
