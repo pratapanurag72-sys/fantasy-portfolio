@@ -324,6 +324,22 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId }: { onNearby: (z
   )
 }
 
+
+function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  const element = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const node = element.current
+    if (!node) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setVisible(true); observer.unobserve(node) }
+    }, { threshold: 0.14 })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+  return <div ref={element} className={`reveal ${visible ? 'is-in-view' : ''} ${className}`}>{children}</div>
+}
+
 function App() {
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
@@ -368,7 +384,52 @@ function App() {
   }, [nearby, selected])
 
   return (
-    <main className="game-shell">
+    <main className="portfolio-shell">
+      <section className="resume-experience" id="top">
+        <nav className="resume-nav">
+          <a className="resume-brand" href="#top"><span>✦</span> CREATIVE PORTFOLIO</a>
+          <div className="resume-nav-links"><a href="#about">ABOUT</a><a href="#skills">SKILLS</a><a href="#journey">JOURNEY</a><a href="#world">MY WORK <span>↘</span></a></div>
+        </nav>
+        <section className="resume-hero">
+          <div className="hero-grain" /><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
+          <div className="hero-copy">
+            <span className="resume-kicker"><i /> 3D ART · VFX · MOTION</span>
+            <p className="hero-pretitle">A CREATIVE JOURNEY IN PROGRESS</p>
+            <h1>Making ideas<br/>feel <em>alive.</em></h1>
+            <p className="hero-description">I'm developing my craft across 3D creation, visual effects and video editing — bringing imagination into visual experiences.</p>
+            <div className="hero-actions"><a className="primary-link" href="#about">EXPLORE MY JOURNEY <span>↗</span></a><a className="text-link" href="#world">DISCOVER MY WORK <span>↓</span></a></div>
+          </div>
+          <div className="hero-side-note"><span>PORTFOLIO / 2026</span><span>SCROLL TO EXPLORE</span><i>↓</i></div><div className="hero-index">01 <span>—</span> 04</div>
+        </section>
+        <section className="resume-section about-section" id="about">
+          <Reveal className="section-label"><span>01 / ABOUT</span><i>WHO I AM</i></Reveal>
+          <div className="about-grid"><Reveal><h2>Curious by nature.<br/><em>Creative by practice.</em></h2></Reveal><Reveal className="about-copy"><p>I'm an aspiring VFX artist interested in the worlds of film and games. I enjoy learning how visual ideas are built — from modelling and lighting a 3D scene to shaping a story through editing.</p><p>This portfolio brings together the skills I'm developing, experiments I'm making and tools I'm building along the way.</p></Reveal></div>
+          <div className="about-bottom"><span>BASED IN INDIA</span><span>ALWAYS LEARNING <b>✳</b></span></div>
+        </section>
+        <section className="resume-section skills-section" id="skills">
+          <Reveal className="section-label"><span>02 / CREATIVE TOOLKIT</span><i>WHAT I WORK WITH</i></Reveal>
+          <Reveal><h2>Tools are only the beginning.<br/><em>It's what you create with them.</em></h2></Reveal>
+          <div className="skill-grid">
+            <Reveal className="skill-card"><span className="skill-number">01</span><div className="skill-symbol">◈</div><h3>3D CREATION</h3><p>Blender</p><small>Modelling · Materials · Lighting · Scene building</small></Reveal>
+            <Reveal className="skill-card"><span className="skill-number">02</span><div className="skill-symbol">✳</div><h3>VIDEO EDITING</h3><p>CapCut · DaVinci Resolve (learning)</p><small>Keyframing · Visual storytelling · Editing</small></Reveal>
+            <Reveal className="skill-card"><span className="skill-number">03</span><div className="skill-symbol">⌘</div><h3>CREATIVE TECHNOLOGY</h3><p>Blender AI Assistant · Resolve Companion</p><small>AI-assisted workflows · Creative tool concepts</small></Reveal>
+          </div>
+        </section>
+        <section className="resume-section journey-section" id="journey">
+          <Reveal className="section-label"><span>03 / THE JOURNEY</span><i>LEARNING IN PUBLIC</i></Reveal>
+          <div className="journey-heading"><Reveal><h2>Building skills<br/>one experiment at a time.</h2></Reveal><Reveal><p>My focus is on practical projects: learning a technique, applying it, reviewing the result and improving the next iteration.</p></Reveal></div>
+          <div className="journey-list">
+            <Reveal className="journey-item"><span>01</span><div><h3>3D & ENVIRONMENT ART</h3><p>Learning Blender through hands-on scenes, props, materials and lighting.</p></div><small>IN PROGRESS</small></Reveal>
+            <Reveal className="journey-item"><span>02</span><div><h3>VISUAL EFFECTS</h3><p>Developing the foundations for film and game VFX, including procedural thinking and simulations.</p></div><small>IN PROGRESS</small></Reveal>
+            <Reveal className="journey-item"><span>03</span><div><h3>EDITING & MOTION</h3><p>Building on editing experience while improving pacing, sound design and motion workflows.</p></div><small>IN PROGRESS</small></Reveal>
+          </div>
+        </section>
+        <section className="descent-section" aria-label="Transition to 3D portfolio">
+          <div className="descent-stars" /><Reveal><span className="resume-kicker"><i /> 04 / THE PORTFOLIO</span><h2>Words can only tell<br/>you <em>so much.</em></h2><p>Now, step into the world where the work lives.</p><a className="descent-link" href="#world">DESCEND INTO THE WORLD <span>↓</span></a></Reveal><div className="descent-coordinate">THE NEXT CHAPTER <span>↓</span></div>
+        </section>
+      </section>
+      <section className="world-section" id="world">
+        <div className="world-section-label"><span>THE INTERACTIVE PORTFOLIO</span><a href="#top">↑ BACK TO RESUME</a></div>
       <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
         <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} />
       </Canvas>
@@ -401,6 +462,7 @@ function App() {
         <button className="return-button" onClick={() => setSelected(null)}>RETURN TO THE ISLAND</button>
       </div>}
       <footer><span>✦ &nbsp; A PERSONAL CREATIVE UNIVERSE</span><span>PROTOTYPE 01 — THE HUB ISLAND</span></footer>
+    </section>
     </main>
   )
 }
