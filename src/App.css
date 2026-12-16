@@ -169,3 +169,74 @@ footer{position:absolute;z-index:2;bottom:17px;left:4.5vw;right:4.5vw;display:fl
 .world-section{z-index:2;background:transparent}
 .world-section::before{z-index:1}
 @media(prefers-reduced-motion:reduce){.world-canvas-layer{opacity:1;visibility:visible;pointer-events:auto}}
+
+
+/* Refined panel system: softer corners, deeper undertones and consistent edges */
+:root{
+  --panel-radius:16px;
+  --panel-radius-small:10px;
+  --panel-dark:#111725;
+  --panel-dark-raised:#182234;
+  --panel-border:rgba(207,190,164,.2);
+}
+.skill-card{
+  border-radius:var(--panel-radius);
+  border:1px solid rgba(192,177,157,.22);
+  background:linear-gradient(145deg,rgba(30,40,57,.96),rgba(14,20,33,.98));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 32px rgba(0,0,0,.16);
+}
+.skill-card:hover{
+  border-color:rgba(213,169,120,.58);
+  background:linear-gradient(145deg,#253249,#121c2d);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 16px 38px rgba(0,0,0,.25),0 0 22px rgba(213,169,120,.06);
+}
+.skill-card-trigger{border-radius:inherit}
+.skill-brief{
+  border-radius:12px;
+  background:radial-gradient(ellipse at 50% 35%,rgba(37,59,82,.98),rgba(12,20,34,.99) 76%);
+}
+.zone-modal{
+  border-radius:18px;
+  border-color:rgba(213,169,120,.38);
+  background:linear-gradient(145deg,rgba(22,30,47,.97),rgba(9,14,27,.98));
+  box-shadow:0 24px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.045);
+}
+.controls-hint,.interaction-hint{
+  border-radius:12px;
+  border-color:rgba(213,196,169,.2);
+  background:rgba(13,20,34,.78);
+  box-shadow:0 8px 26px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.interaction-hint{border-left:2px solid #d5a978}
+.intro-card{
+  border-radius:0 14px 14px 0;
+  background:linear-gradient(90deg,rgba(9,13,29,.82),rgba(13,20,34,.48) 82%,rgba(13,20,34,.12));
+}
+.coming-soon{
+  border-radius:8px;
+  padding:13px 14px;
+  background:rgba(255,255,255,.035);
+  border:1px solid rgba(255,255,255,.09);
+}
+.primary-link,.descent-link,.return-button{
+  border-radius:9px;
+}
+.text-link{border-radius:8px}
+.close-button,.skill-brief-close{
+  border-radius:8px;
+}
+.key-large{
+  border-radius:9px;
+  background:rgba(213,169,120,.08);
+}
+kbd{
+  border-radius:5px;
+  background:rgba(255,255,255,.035);
+}
+.loading-track{border-radius:99px}
+.loading-track i{border-radius:99px}
+.world-section-label a{border-radius:8px}
+@media(max-width:760px){
+  .skill-card{border-radius:14px}
+  .zone-modal{border-radius:16px}
+}
