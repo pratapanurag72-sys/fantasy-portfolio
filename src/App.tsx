@@ -202,7 +202,8 @@ function SkyBranchScene({ descentProgress }: { descentProgress: React.MutableRef
   })
   return (
     <group ref={branchGroup} position={[-2.8, 16.2, 10.9]} rotation={[0.12, 0.04, -0.08]}>
-      <pointLight position={[0, 1.2, 1.5]} color="#ffd7a0" intensity={3.8} distance={11} decay={2} />\n      <pointLight position={[-1.5, 2.4, 2.2]} color="#9bc9ff" intensity={2.4} distance={10} decay={2} />
+      <pointLight position={[0, 1.2, 1.5]} color="#ffd7a0" intensity={3.8} distance={11} decay={2} />
+      <pointLight position={[-1.5, 2.4, 2.2]} color="#9bc9ff" intensity={2.4} distance={10} decay={2} />
       <mesh castShadow><tubeGeometry args={[branchCurve, 32, 0.16, 7, false]} /><meshStandardMaterial color="#80606a" emissive="#24121b" emissiveIntensity={0.35} roughness={1} /></mesh>
       <mesh position={[-1.25, 0.48, 0]} rotation={[0, 0, 0.55]}><cylinderGeometry args={[0.055, 0.1, 1.4, 6]} /><meshStandardMaterial color="#80606a" /></mesh>
       <mesh position={[1.55, 0.82, 0.02]} rotation={[0, 0, -0.62]}><cylinderGeometry args={[0.045, 0.085, 1.15, 6]} /><meshStandardMaterial color="#80606a" /></mesh>
