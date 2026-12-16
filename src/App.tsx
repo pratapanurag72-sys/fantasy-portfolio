@@ -347,7 +347,7 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
           scrollTrigger: {
             trigger: node,
             start: 'top 88%',
-            once: true,
+            toggleActions: 'play reverse play reverse',
           },
         },
       )
