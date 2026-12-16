@@ -693,7 +693,7 @@ function App() {
     gsap.to(scrollState, {
       y: landingTarget,
       duration: 18,
-      ease: 'power1.inOut',
+      ease: 'none',
       overwrite: 'auto',
       onUpdate: () => {
         window.scrollTo(0, scrollState.y)
