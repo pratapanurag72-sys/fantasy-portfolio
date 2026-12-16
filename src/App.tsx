@@ -12,10 +12,16 @@ const zones: Zone[] = [
   { id: 'village', title: 'THE ARTIST’S VILLAGE', subtitle: 'EDITING • MOTION', color: '#d69cff', position: [0, 0, 9], detail: 'Stories shaped through editing, animation, sound and motion design.' },
 ]
 
-function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnter: (zone: Zone) => void }) {
+function Portal({ zone, active, playerPosition, onEnter }: { zone: Zone; active: boolean; playerPosition: React.MutableRefObject<THREE.Vector3>; onEnter: (zone: Zone) => void }) {
   const outerRing = useRef<THREE.Mesh>(null!)
   const innerRing = useRef<THREE.Mesh>(null!)
   const portalGlow = useRef<THREE.Mesh>(null!)
+  const outerMaterial = useRef<THREE.MeshStandardMaterial>(null!)
+  const innerMaterial = useRef<THREE.MeshStandardMaterial>(null!)
+  const outerGlowMaterial = useRef<THREE.MeshBasicMaterial>(null!)
+  const innerGlowMaterial = useRef<THREE.MeshBasicMaterial>(null!)
+  const portalLight = useRef<THREE.PointLight>(null!)
+  const proximity = useRef(0)
 
   useFrame(({ clock }, delta) => {
     const time = clock.elapsedTime
@@ -26,10 +32,21 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
     if (innerRing.current) {
       innerRing.current.rotation.z -= delta * 0.34
     }
+    const distance = Math.hypot(playerPosition.current.x - zone.position[0], playerPosition.current.z - zone.position[2])
+    // Fade in smoothly from 10 units away, reaching full strength near the portal.
+    const targetProximity = 1 - THREE.MathUtils.smoothstep(distance, 2.8, 10)
+    proximity.current = THREE.MathUtils.damp(proximity.current, targetProximity, 2.8, delta)
+    const energy = proximity.current
+
+    if (outerMaterial.current) outerMaterial.current.emissiveIntensity = 0.8 + energy * 1.4
+    if (innerMaterial.current) innerMaterial.current.emissiveIntensity = 0.55 + energy * 1.0
+    if (outerGlowMaterial.current) outerGlowMaterial.current.opacity = 0.34 + energy * 0.22
+    if (innerGlowMaterial.current) innerGlowMaterial.current.opacity = 0.12 + energy * 0.1
+    if (portalLight.current) portalLight.current.intensity = 3 + energy * 5
+
     if (portalGlow.current) {
-      const pulse = 1 + Math.sin(time * 1.7 + zone.position[2]) * (active ? 0.07 : 0.025)
-      const activeScale = active ? 1.1 : 1
-      portalGlow.current.scale.set(pulse * activeScale, pulse * activeScale, 1)
+      const pulse = 1 + Math.sin(time * 1.7 + zone.position[2]) * (0.025 + energy * 0.045)
+      portalGlow.current.scale.set(pulse * (1 + energy * 0.1), pulse * (1 + energy * 0.1), 1)
     }
   })
 
@@ -37,19 +54,19 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
     <group position={zone.position}>
       <mesh ref={outerRing} position={[0, 1.75, 0]}>
         <torusGeometry args={[1.05, 0.13, 12, 48]} />
-        <meshStandardMaterial color={zone.color} emissive={zone.color} emissiveIntensity={active ? 2.2 : 0.8} metalness={0.5} roughness={0.25} />
+        <meshStandardMaterial ref={outerMaterial} color={zone.color} emissive={zone.color} emissiveIntensity={0.8} metalness={0.5} roughness={0.25} />
       </mesh>
       <mesh ref={innerRing} position={[0, 1.75, 0]} rotation={[0, 0, Math.PI / 4]}>
         <torusGeometry args={[0.78, 0.035, 8, 48]} />
-        <meshStandardMaterial color={zone.color} emissive={zone.color} emissiveIntensity={active ? 1.8 : 0.55} transparent opacity={0.72} />
+        <meshStandardMaterial ref={innerMaterial} color={zone.color} emissive={zone.color} emissiveIntensity={0.55} transparent opacity={0.72} />
       </mesh>
       <mesh ref={portalGlow} position={[0, 1.75, -0.025]}>
         <circleGeometry args={[0.88, 64]} />
-        <meshBasicMaterial color={zone.color} transparent opacity={active ? 0.52 : 0.34} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial ref={outerGlowMaterial} color={zone.color} transparent opacity={0.34} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, 1.75, -0.018]}>
         <circleGeometry args={[0.62, 64]} />
-        <meshBasicMaterial color={zone.color} transparent opacity={active ? 0.22 : 0.12} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial ref={innerGlowMaterial} color={zone.color} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[1.5, 1.7, 0.22, 6]} />
@@ -60,7 +77,7 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
         <Text position={[0, -0.28, 0]} fontSize={0.19} color={zone.color} anchorX="center">{zone.subtitle}</Text>
       </Billboard>
       {active && <Text position={[0, -0.25, 0]} fontSize={0.2} color="white" anchorX="center">PRESS E TO EXPLORE</Text>}
-      <pointLight position={[0, 2, 0]} color={zone.color} intensity={active ? 8 : 3} distance={7} />
+      <pointLight ref={portalLight} position={[0, 2, 0]} color={zone.color} intensity={3} distance={7} />
       <mesh position={[0, 0.4, 0]} onClick={() => onEnter(zone)}>
         <cylinderGeometry args={[1.55, 1.55, 0.7, 12]} />
         <meshBasicMaterial transparent opacity={0} />
@@ -78,7 +95,7 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
   )
 }
 
-function Player({ onNearby, onFrameReady }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void }) {
+function Player({ onNearby, onFrameReady, playerPosition }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3> }) {
   const player = useRef<THREE.Group>(null!)
   const visual = useRef<THREE.Group>(null!)
   const verticalVelocity = useRef(0)
@@ -199,6 +216,7 @@ function Player({ onNearby, onFrameReady }: { onNearby: (zone: Zone | null) => v
     }
     player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -13, 13)
     player.current.position.z = THREE.MathUtils.clamp(player.current.position.z, -12, 13)
+    playerPosition.current.copy(player.current.position)
 
     let closest: Zone | null = null
     let distance = 3.2
@@ -281,6 +299,7 @@ function Player({ onNearby, onFrameReady }: { onNearby: (zone: Zone | null) => v
 }
 
 function World({ onNearby, onEnter, onFrameReady, activeZoneId }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null }) {
+  const playerPosition = useRef(new THREE.Vector3(0, 0, 1))
   return (
     <>
       <color attach="background" args={['#090d20']} />
@@ -299,8 +318,8 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId }: { onNearby: (z
         const radius = 12 + (i % 3) * 0.7
         return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
       })}
-      {zones.map((zone) => <Portal key={zone.id} zone={zone} active={activeZoneId === zone.id} onEnter={onEnter} />)}
-      <Player onNearby={onNearby} onFrameReady={onFrameReady} />
+      {zones.map((zone) => <Portal key={zone.id} zone={zone} active={activeZoneId === zone.id} playerPosition={playerPosition} onEnter={onEnter} />)}
+      <Player onNearby={onNearby} onFrameReady={onFrameReady} playerPosition={playerPosition} />
     </>
   )
 }
