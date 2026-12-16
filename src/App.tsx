@@ -27,8 +27,9 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
       innerRing.current.rotation.z -= delta * 0.34
     }
     if (portalGlow.current) {
-      const pulse = 1 + Math.sin(time * 1.7 + zone.position[2]) * 0.025
-      portalGlow.current.scale.set(pulse, pulse, 1)
+      const pulse = 1 + Math.sin(time * 1.7 + zone.position[2]) * (active ? 0.07 : 0.025)
+      const activeScale = active ? 1.1 : 1
+      portalGlow.current.scale.set(pulse * activeScale, pulse * activeScale, 1)
     }
   })
 
@@ -44,11 +45,11 @@ function Portal({ zone, active, onEnter }: { zone: Zone; active: boolean; onEnte
       </mesh>
       <mesh ref={portalGlow} position={[0, 1.75, -0.025]}>
         <circleGeometry args={[0.88, 64]} />
-        <meshBasicMaterial color={zone.color} transparent opacity={0.34} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color={zone.color} transparent opacity={active ? 0.52 : 0.34} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, 1.75, -0.018]}>
         <circleGeometry args={[0.62, 64]} />
-        <meshBasicMaterial color={zone.color} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial color={zone.color} transparent opacity={active ? 0.22 : 0.12} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[1.5, 1.7, 0.22, 6]} />
@@ -279,7 +280,7 @@ function Player({ onNearby, onFrameReady }: { onNearby: (zone: Zone | null) => v
   )
 }
 
-function World({ onNearby, onEnter, onFrameReady }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void }) {
+function World({ onNearby, onEnter, onFrameReady, activeZoneId }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null }) {
   return (
     <>
       <color attach="background" args={['#090d20']} />
@@ -298,7 +299,7 @@ function World({ onNearby, onEnter, onFrameReady }: { onNearby: (zone: Zone | nu
         const radius = 12 + (i % 3) * 0.7
         return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
       })}
-      {zones.map((zone) => <Portal key={zone.id} zone={zone} active={false} onEnter={onEnter} />)}
+      {zones.map((zone) => <Portal key={zone.id} zone={zone} active={activeZoneId === zone.id} onEnter={onEnter} />)}
       <Player onNearby={onNearby} onFrameReady={onFrameReady} />
     </>
   )
@@ -350,7 +351,7 @@ function App() {
   return (
     <main className="game-shell">
       <Canvas shadows camera={{ position: [0, 5, 8], fov: 55 }} dpr={[1, 1.5]}>
-        <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} />
+        <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} />
       </Canvas>
       <div className={`loading-screen${isLoading ? ' is-visible' : ''}`} aria-live="polite" aria-hidden={!isLoading}>
         <div className="loading-content">
