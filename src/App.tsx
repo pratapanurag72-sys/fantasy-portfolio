@@ -721,7 +721,7 @@ function App() {
             <p className="hero-pretitle">A CREATIVE JOURNEY IN PROGRESS</p>
             <h1>Making ideas<br/>feel <em>alive.</em></h1>
             <p className="hero-description">I'm developing my craft across 3D creation, visual effects and video editing — bringing imagination into visual experiences.</p>
-            <div className="hero-actions"><a className="primary-link" href="#about">EXPLORE MY JOURNEY <UseAnimations animation={arrowUpRight} size={16} className="animated-ui-icon" /></a><a className="text-link" href="#world">DISCOVER MY WORK <UseAnimations animation={arrowDownCircle} size={17} className="animated-ui-icon" /></a></div>
+            <div className="hero-actions"><a className="primary-link" href="#about">EXPLORE MY JOURNEY <UseAnimations animation={arrowUpRight} size={16} className="animated-ui-icon" /></a><a className="text-link" href="#world">DISCOVER MY WORK <UseAnimations animation={arrowDownCircle} interaction="hover-replay" size={17} className="animated-ui-icon" /></a></div>
           </div>
           <div className="hero-side-note"><span>PORTFOLIO / 2026</span><span>SCROLL TO EXPLORE</span><i>↓</i></div><div className="hero-index">01 <span>—</span> 04</div>
         </section>
