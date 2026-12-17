@@ -281,32 +281,24 @@ kbd{
 .skill-card.skill-relic:hover{
   transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
 }
-/* Pointer-driven tracer: the light follows the cursor around the relic frame. */
+/* Pointer-driven edge tracer: a short light streak snaps to the nearest card edge. */
 .skill-hover-tracer{
-  --tracer-angle:0deg;
   position:absolute;
   z-index:2;
-  inset:-1px;
-  border-radius:inherit;
-  overflow:hidden;
-  pointer-events:none;
+  left:var(--tracer-x,50%);
+  top:var(--tracer-y,0%);
+  width:38px;
+  height:3px;
+  border-radius:999px;
+  background:linear-gradient(90deg,transparent,rgba(213,169,120,.9) 28%,#fff0d5 50%,rgba(115,216,238,.85) 72%,transparent);
+  box-shadow:0 0 5px 1px rgba(213,169,120,.55),0 0 12px 2px rgba(115,216,238,.25);
+  transform:translate(-50%,-50%) rotate(var(--tracer-rotation,0deg));
   opacity:0;
-  transition:opacity .18s ease;
+  pointer-events:none;
+  transition:opacity .16s ease;
 }
-.skill-hover-tracer::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  border:1px solid transparent;
-  border-radius:inherit;
-  background:conic-gradient(from var(--tracer-angle),transparent 0deg 330deg,rgba(213,169,120,.2) 340deg,#f6dfbd 350deg,rgba(115,216,238,.85) 356deg,transparent 360deg) border-box;
-  -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);
-  -webkit-mask-composite:xor;
-  mask-composite:exclude;
-  filter:drop-shadow(0 0 4px rgba(213,169,120,.65));
-}
-.skill-relic:hover .skill-hover-tracer{opacity:.95}
-.skill-relic.is-awakened .skill-hover-tracer{opacity:1}
+.skill-relic:hover .skill-hover-tracer{opacity:1}
+.skill-relic.is-awakened .skill-hover-tracer{opacity:1;filter:brightness(1.15)}
 @media(hover:none){.skill-hover-tracer{display:none}}
 @media(prefers-reduced-motion:reduce){.skill-hover-tracer{transition:none}}
 
