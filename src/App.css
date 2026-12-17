@@ -253,17 +253,17 @@ kbd{
 .curve-keyframe.selected{stroke:#fff1ce;stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(109,215,231,.85));cursor:grab}
 
 
-/* Full-card Tilt Card treatment — border, surface and contents move together. */
+/* Full-card Tilt Card treatment.
+   Use the individual rotate property so it composes with GSAP's Reveal transform. */
 .skill-relic{
-  --tilt-x:0deg;
-  --tilt-y:0deg;
+  --tilt-rotation:none;
   --glare-x:50%;
   --glare-y:50%;
   position:relative;
-  transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  rotate:var(--tilt-rotation);
   transform-style:preserve-3d;
-  transition:transform .18s ease, box-shadow .18s ease;
-  will-change:transform;
+  transition:rotate .18s ease, box-shadow .18s ease;
+  will-change:rotate;
 }
 .skill-relic::after{
   content:"";
@@ -283,16 +283,11 @@ kbd{
   transform:none;
   transition:none;
 }
-@media(hover:hover) and (pointer:fine){
-  .skill-relic:hover{
-    transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
-  }
-}
 @media(hover:none){
-  .skill-relic{transform:none;will-change:auto}
+  .skill-relic{rotate:none;will-change:auto}
   .skill-relic::after{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .skill-relic{transform:none;transition:none;will-change:auto}
+  .skill-relic{rotate:none;transition:none;will-change:auto}
   .skill-relic::after{display:none}
 }
