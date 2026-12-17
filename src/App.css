@@ -287,6 +287,7 @@ kbd{
   .skill-card.skill-relic::after{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .skill-card.skill-relic{transform:none;transition:none;will-change:auto}
-  .skill-card.skill-relic::after{display:none}
+  /* Keep direct pointer tilt available; remove easing for reduced-motion users. */
+  .skill-card.skill-relic{transition:none;will-change:auto}
+  .skill-card.skill-relic::after{transition:none}
 }
