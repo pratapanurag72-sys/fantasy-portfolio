@@ -809,8 +809,16 @@ function App() {
                     card.style.setProperty('--tilt-y', `${(x - 0.5) * 32}deg`)
                     card.style.setProperty('--glare-x', `${x * 100}%`)
                     card.style.setProperty('--glare-y', `${y * 100}%`)
-                    const angle = Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI + 90
-                    card.style.setProperty('--tracer-angle', `${angle}deg`)
+                    const edgeDistances = [
+                      { edge: 'top', distance: y, x: Math.max(0, Math.min(1, x)), y: 0, angle: 0 },
+                      { edge: 'right', distance: 1 - x, x: 1, y: Math.max(0, Math.min(1, y)), angle: 90 },
+                      { edge: 'bottom', distance: 1 - y, x: Math.max(0, Math.min(1, x)), y: 1, angle: 0 },
+                      { edge: 'left', distance: x, x: 0, y: Math.max(0, Math.min(1, y)), angle: 90 },
+                    ]
+                    const nearestEdge = edgeDistances.reduce((nearest, edge) => edge.distance < nearest.distance ? edge : nearest)
+                    card.style.setProperty('--tracer-x', `${nearestEdge.x * 100}%`)
+                    card.style.setProperty('--tracer-y', `${nearestEdge.y * 100}%`)
+                    card.style.setProperty('--tracer-rotation', `${nearestEdge.angle}deg`)
                   }}
                   onPointerLeave={(event) => {
                     const card = event.currentTarget.closest('.skill-relic') as HTMLElement | null
