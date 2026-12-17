@@ -281,6 +281,35 @@ kbd{
 .skill-card.skill-relic:hover{
   transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
 }
+/* A single restrained gold beam traces the active skill card's frame. */
+.skill-border-beam{
+  position:absolute;
+  z-index:2;
+  inset:-1px;
+  border-radius:inherit;
+  overflow:hidden;
+  pointer-events:none;
+  opacity:.68;
+}
+.skill-border-beam::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border:1px solid transparent;
+  border-radius:inherit;
+  background:conic-gradient(from 0deg,transparent 0deg 292deg,rgba(213,169,120,.18) 318deg,#f4d8ad 340deg,rgba(115,216,238,.55) 350deg,transparent 360deg) border-box;
+  -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  animation:skill-border-beam-spin 7s linear infinite;
+}
+@keyframes skill-border-beam-spin{to{transform:rotate(360deg)}}
+.skill-relic.is-awakened .skill-border-beam{opacity:1}
+@media(hover:none){.skill-border-beam{opacity:.48}}
+@media(prefers-reduced-motion:reduce){
+  .skill-border-beam::before{animation:none}
+}
+
 .skill-card-trigger{position:relative;z-index:1;transform:none;transition:none}
 @media(hover:none){
   .skill-card.skill-relic{transform:none;will-change:auto}
