@@ -747,16 +747,19 @@ function App() {
                     const rect = card.getBoundingClientRect()
                     const x = (event.clientX - rect.left) / rect.width
                     const y = (event.clientY - rect.top) / rect.height
-                    card.style.setProperty('--tilt-x', `${(0.5 - y) * 20}deg`)
-                    card.style.setProperty('--tilt-y', `${(x - 0.5) * 20}deg`)
+                    const tiltX = (0.5 - y) * 20
+                    const tiltY = (x - 0.5) * 20
+                    const angle = Math.hypot(tiltX, tiltY)
+                    const axisX = angle ? tiltY / angle : 0
+                    const axisY = angle ? tiltX / angle : 0
+                    card.style.setProperty('--tilt-rotation', `${axisX} ${axisY} 0 ${angle}deg`)
                     card.style.setProperty('--glare-x', `${x * 100}%`)
                     card.style.setProperty('--glare-y', `${y * 100}%`)
                   }}
                   onPointerLeave={(event) => {
                     const card = event.currentTarget.closest('.skill-relic') as HTMLElement | null
                     if (!card) return
-                    card.style.setProperty('--tilt-x', '0deg')
-                    card.style.setProperty('--tilt-y', '0deg')
+                    card.style.setProperty('--tilt-rotation', 'none')
                     card.style.setProperty('--glare-x', '50%')
                     card.style.setProperty('--glare-y', '50%')
                   }}
