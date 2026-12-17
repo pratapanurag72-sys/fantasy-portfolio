@@ -281,34 +281,37 @@ kbd{
 .skill-card.skill-relic:hover{
   transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
 }
-/* Arcane edge tracer: a fine, elongated magical light with a cool-blue core and warm-gold accents. */
+/* Subtle arcane edge tracer: cool blue-white light, tapered ends, restrained glow. */
 .skill-hover-tracer{
   position:absolute;
   z-index:2;
   left:var(--tracer-x,50%);
   top:var(--tracer-y,0%);
-  width:var(--tracer-width,76px);
-  height:var(--tracer-height,2px);
+  width:var(--tracer-width,88px);
+  height:var(--tracer-height,1px);
   border-radius:999px;
-  background:linear-gradient(var(--tracer-flow,90deg),transparent 0%,rgba(92,190,255,.28) 16%,#8edfff 36%,#effaff 50%,#f2d09a 67%,rgba(213,169,120,.32) 84%,transparent 100%);
-  box-shadow:0 0 3px 1px rgba(133,215,255,.9),0 0 9px 2px rgba(74,166,255,.68),0 0 17px 3px rgba(80,147,255,.32),0 0 22px 2px rgba(213,169,120,.2);
-  transform:translate(-50%,-50%);
+  background:linear-gradient(var(--tracer-flow,90deg),rgba(105,190,255,0) 0%,rgba(130,205,255,.42) 24%,rgba(218,241,255,.82) 50%,rgba(130,205,255,.42) 76%,rgba(105,190,255,0) 100%);
+  box-shadow:0 0 2px rgba(145,210,255,.58),0 0 6px rgba(83,165,235,.3);
+  transform:translate(-50%,-50%) scaleX(.72);
   opacity:0;
   pointer-events:none;
-  transition:left .14s cubic-bezier(.2,.75,.25,1),top .14s cubic-bezier(.2,.75,.25,1),width .14s ease,height .14s ease,opacity .16s ease;
-  filter:drop-shadow(0 0 4px rgba(114,205,255,.7));
+  transition:left .14s cubic-bezier(.2,.75,.25,1),top .14s cubic-bezier(.2,.75,.25,1),width .18s ease,height .18s ease,opacity .2s ease,transform .22s ease;
+  filter:drop-shadow(0 0 2px rgba(114,195,245,.42));
 }
 .skill-hover-tracer::after{
   content:"";
   position:absolute;
-  inset:-3px 12%;
+  inset:-1px 18%;
   border-radius:inherit;
   background:inherit;
-  filter:blur(4px);
-  opacity:.75;
+  filter:blur(2px);
+  opacity:.42;
 }
-.skill-relic:hover .skill-hover-tracer{opacity:1}
-.skill-relic.is-awakened .skill-hover-tracer{opacity:1;filter:brightness(1.15)}
+.skill-relic:hover .skill-hover-tracer{
+  opacity:.78;
+  transform:translate(-50%,-50%) scaleX(1);
+}
+.skill-relic.is-awakened .skill-hover-tracer{opacity:.82}
 @media(hover:none){.skill-hover-tracer{display:none}}
 @media(prefers-reduced-motion:reduce){.skill-hover-tracer{transition:none}}
 
