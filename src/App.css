@@ -281,21 +281,31 @@ kbd{
 .skill-card.skill-relic:hover{
   transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
 }
-/* Pointer-driven edge tracer, mapped in the card's local coordinate space. */
+/* Arcane edge tracer: a fine, elongated magical light with a cool-blue core and warm-gold accents. */
 .skill-hover-tracer{
   position:absolute;
   z-index:2;
   left:var(--tracer-x,50%);
   top:var(--tracer-y,0%);
-  width:38px;
-  height:3px;
+  width:var(--tracer-width,76px);
+  height:var(--tracer-height,2px);
   border-radius:999px;
-  background:linear-gradient(90deg,transparent,rgba(213,169,120,.9) 28%,#fff0d5 50%,rgba(115,216,238,.85) 72%,transparent);
-  box-shadow:0 0 5px 1px rgba(213,169,120,.55),0 0 12px 2px rgba(115,216,238,.25);
-  transform:translate(-50%,-50%) rotate(var(--tracer-rotation,0deg));
+  background:linear-gradient(var(--tracer-flow,90deg),transparent 0%,rgba(92,190,255,.28) 16%,#8edfff 36%,#effaff 50%,#f2d09a 67%,rgba(213,169,120,.32) 84%,transparent 100%);
+  box-shadow:0 0 3px 1px rgba(133,215,255,.9),0 0 9px 2px rgba(74,166,255,.68),0 0 17px 3px rgba(80,147,255,.32),0 0 22px 2px rgba(213,169,120,.2);
+  transform:translate(-50%,-50%);
   opacity:0;
   pointer-events:none;
-  transition:left .14s cubic-bezier(.2,.75,.25,1),top .14s cubic-bezier(.2,.75,.25,1),transform .14s cubic-bezier(.2,.75,.25,1),opacity .16s ease;
+  transition:left .14s cubic-bezier(.2,.75,.25,1),top .14s cubic-bezier(.2,.75,.25,1),width .14s ease,height .14s ease,opacity .16s ease;
+  filter:drop-shadow(0 0 4px rgba(114,205,255,.7));
+}
+.skill-hover-tracer::after{
+  content:"";
+  position:absolute;
+  inset:-3px 12%;
+  border-radius:inherit;
+  background:inherit;
+  filter:blur(4px);
+  opacity:.75;
 }
 .skill-relic:hover .skill-hover-tracer{opacity:1}
 .skill-relic.is-awakened .skill-hover-tracer{opacity:1;filter:brightness(1.15)}
