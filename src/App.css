@@ -374,3 +374,37 @@ kbd{
 @media(prefers-reduced-motion:reduce){
   .continuous-tabs-indicator,.continuous-tab{transition:none}
 }
+
+
+/* Restrained pointer-origin ripple feedback for primary interactive controls. */
+.ripple-target{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+.ripple-target::after{
+  content:"";
+  position:absolute;
+  z-index:3;
+  left:var(--ripple-x,50%);
+  top:var(--ripple-y,50%);
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,239,211,.58) 0%,rgba(229,187,132,.3) 38%,rgba(213,169,120,0) 72%);
+  opacity:0;
+  transform:translate(-50%,-50%) scale(0);
+  pointer-events:none;
+}
+.ripple-target.has-ripple::after{
+  animation:arcane-ripple .58s ease-out both;
+}
+@keyframes arcane-ripple{
+  0%{opacity:.9;transform:translate(-50%,-50%) scale(0)}
+  55%{opacity:.48}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(17)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ripple-target.has-ripple::after{animation:none;opacity:0}
+}
