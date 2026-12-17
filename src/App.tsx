@@ -5,9 +5,7 @@ import * as THREE from 'three'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import UseAnimations from 'react-useanimations'
-import arrowDownCircle from 'react-useanimations/lib/arrowDownCircle'
 import arrowDownRight from 'react-useanimations/lib/arrowDownRight'
-import arrowUpRight from 'react-useanimations/lib/arrowUpRight'
 import './App.css'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -732,7 +730,7 @@ function App() {
       <section className="resume-experience" id="top">
         <nav className="resume-nav">
           <a className="resume-brand" href="#top"><span>✦</span> CREATIVE PORTFOLIO</a>
-          <div className="resume-nav-links"><a href="#about">ABOUT</a><a href="#skills">SKILLS</a><a href="#journey">JOURNEY</a><a href="#world">MY WORK <UseAnimations animation={arrowDownRight} size={15} className="animated-ui-icon" /></a></div>
+          <div className="resume-nav-links"><a href="#about">ABOUT</a><a href="#skills">SKILLS</a><a href="#world">MY WORK <UseAnimations animation={arrowDownRight} size={15} className="animated-ui-icon" /></a></div>
         </nav>
         <section className="resume-hero">
           <div className="hero-grain" /><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
@@ -741,7 +739,7 @@ function App() {
             <p className="hero-pretitle">A CREATIVE JOURNEY IN PROGRESS</p>
             <h1>Making ideas<br/>feel <em>alive.</em></h1>
             <p className="hero-description">I'm developing my craft across 3D creation, visual effects and video editing — bringing imagination into visual experiences.</p>
-            <div className="hero-actions"><a className="primary-link ripple-target" href="#about" onPointerDown={triggerRipple}>EXPLORE MY JOURNEY <UseAnimations animation={arrowUpRight} size={16} className="animated-ui-icon" /></a><a className="text-link ripple-target" href="#world" onPointerDown={triggerRipple}>DISCOVER MY WORK <UseAnimations animation={arrowDownCircle} interaction="hover-replay" size={17} className="animated-ui-icon" /></a></div>
+            <div className="hero-actions"><a className="primary-link" href="#about">EXPLORE MY JOURNEY</a></div>
           </div>
           <div className="hero-side-note"><span>PORTFOLIO / 2026</span><span>SCROLL TO EXPLORE</span><i>↓</i></div><div className="hero-index">01 <span>—</span> 04</div>
         </section>
