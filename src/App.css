@@ -254,18 +254,19 @@ kbd{
 
 
 /* Full-card Tilt Card treatment.
-   Use the individual rotate property so it composes with GSAP's Reveal transform. */
-.skill-relic{
-  --tilt-rotation:none;
+   The card has its own surface inside the GSAP reveal wrapper, so transforms do not conflict. */
+.skill-card-reveal{width:100%;height:100%}
+.skill-card.skill-relic{
+  --tilt-x:0deg;
+  --tilt-y:0deg;
   --glare-x:50%;
   --glare-y:50%;
-  position:relative;
-  rotate:var(--tilt-rotation);
+  transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
   transform-style:preserve-3d;
-  transition:rotate .18s ease, box-shadow .18s ease;
-  will-change:rotate;
+  transition:transform .18s ease, box-shadow .18s ease;
+  will-change:transform;
 }
-.skill-relic::after{
+.skill-card.skill-relic::after{
   content:"";
   position:absolute;
   z-index:0;
@@ -276,18 +277,16 @@ kbd{
   background:radial-gradient(circle at var(--glare-x) var(--glare-y),rgba(220,190,150,.2),transparent 58%);
   transition:opacity .2s ease;
 }
-.skill-relic:hover::after{opacity:1}
-.skill-card-trigger{
-  position:relative;
-  z-index:1;
-  transform:none;
-  transition:none;
+.skill-card.skill-relic:hover::after{opacity:1}
+.skill-card.skill-relic:hover{
+  transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
 }
+.skill-card-trigger{position:relative;z-index:1;transform:none;transition:none}
 @media(hover:none){
-  .skill-relic{rotate:none;will-change:auto}
-  .skill-relic::after{display:none}
+  .skill-card.skill-relic{transform:none;will-change:auto}
+  .skill-card.skill-relic::after{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .skill-relic{rotate:none;transition:none;will-change:auto}
-  .skill-relic::after{display:none}
+  .skill-card.skill-relic{transform:none;transition:none;will-change:auto}
+  .skill-card.skill-relic::after{display:none}
 }
