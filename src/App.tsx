@@ -831,7 +831,10 @@ function App() {
 
                     card.style.setProperty('--tracer-x', `${(perimeterX / width) * 100}%`)
                     card.style.setProperty('--tracer-y', `${(perimeterY / height) * 100}%`)
-                    card.style.setProperty('--tracer-rotation', verticalEdge ? '90deg' : '0deg')
+                    // Change the streak's dimensions instead of rotating it around its centre.
+                    card.style.setProperty('--tracer-width', verticalEdge ? '2px' : '76px')
+                    card.style.setProperty('--tracer-height', verticalEdge ? '76px' : '2px')
+                    card.style.setProperty('--tracer-flow', verticalEdge ? '180deg' : '90deg')
                   }}
                   onPointerLeave={(event) => {
                     const card = event.currentTarget.closest('.skill-relic') as HTMLElement | null
