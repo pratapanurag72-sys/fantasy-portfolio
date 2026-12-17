@@ -802,22 +802,36 @@ function App() {
                     if (event.pointerType !== 'mouse') return
                     const card = event.currentTarget.closest('.skill-relic') as HTMLElement | null
                     if (!card) return
-                    const rect = card.getBoundingClientRect()
-                    const x = (event.clientX - rect.left) / rect.width
-                    const y = (event.clientY - rect.top) / rect.height
+                    // Read pointer coordinates in the button's local box. getBoundingClientRect()
+                    // is an axis-aligned box after the card's 3D tilt, so it misplaces the tracer.
+                    const width = event.currentTarget.offsetWidth
+                    const height = event.currentTarget.offsetHeight
+                    if (!width || !height) return
+                    const localX = Math.max(0, Math.min(width, event.nativeEvent.offsetX))
+                    const localY = Math.max(0, Math.min(height, event.nativeEvent.offsetY))
+                    const x = localX / width
+                    const y = localY / height
                     card.style.setProperty('--tilt-x', `${(0.5 - y) * 32}deg`)
                     card.style.setProperty('--tilt-y', `${(x - 0.5) * 32}deg`)
                     card.style.setProperty('--glare-x', `${x * 100}%`)
                     card.style.setProperty('--glare-y', `${y * 100}%`)
-                    const dx = x - 0.5
-                    const dy = y - 0.5
-                    const rayScale = 0.5 / Math.max(Math.abs(dx), Math.abs(dy), 0.001)
-                    const perimeterX = 0.5 + dx * rayScale
-                    const perimeterY = 0.5 + dy * rayScale
-                    const pointerAngle = Math.atan2(dy, dx) * 180 / Math.PI
-                    card.style.setProperty('--tracer-x', `${perimeterX * 100}%`)
-                    card.style.setProperty('--tracer-y', `${perimeterY * 100}%`)
-                    card.style.setProperty('--tracer-rotation', `${pointerAngle + 90}deg`)
+
+                    // Project the pointer ray onto the actual rectangular card perimeter.
+                    const dx = localX - width / 2
+                    const dy = localY - height / 2
+                    const hitX = Math.abs(dx) > 0.001 ? (width / 2) / Math.abs(dx) : Number.POSITIVE_INFINITY
+                    const hitY = Math.abs(dy) > 0.001 ? (height / 2) / Math.abs(dy) : Number.POSITIVE_INFINITY
+                    const rayScale = Math.min(hitX, hitY)
+                    let perimeterX = width / 2 + dx * rayScale
+                    let perimeterY = height / 2 + dy * rayScale
+                    const verticalEdge = hitX < hitY
+                    const inset = 1.5
+                    if (verticalEdge) perimeterX = dx > 0 ? width - inset : inset
+                    else perimeterY = dy > 0 ? height - inset : inset
+
+                    card.style.setProperty('--tracer-x', `${(perimeterX / width) * 100}%`)
+                    card.style.setProperty('--tracer-y', `${(perimeterY / height) * 100}%`)
+                    card.style.setProperty('--tracer-rotation', verticalEdge ? '90deg' : '0deg')
                   }}
                   onPointerLeave={(event) => {
                     const card = event.currentTarget.closest('.skill-relic') as HTMLElement | null
