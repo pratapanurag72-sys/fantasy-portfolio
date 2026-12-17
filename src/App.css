@@ -340,7 +340,10 @@ kbd{
   border-radius:8px;
   background:transparent;
   color:#9c9a9a;
-  font:600 8px/1.4 inherit;
+  font-family:inherit;
+  font-size:8px;
+  font-weight:600;
+  line-height:1.4;
   letter-spacing:1.05px;
   cursor:pointer;
   transition:color .25s ease,text-shadow .25s ease;
