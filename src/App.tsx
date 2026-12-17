@@ -745,8 +745,8 @@ function App() {
                     const rect = event.currentTarget.getBoundingClientRect()
                     const x = (event.clientX - rect.left) / rect.width
                     const y = (event.clientY - rect.top) / rect.height
-                    event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y) * 8}deg`)
-                    event.currentTarget.style.setProperty('--tilt-y', `${(x - 0.5) * 8}deg`)
+                    event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y) * 20}deg`)
+                    event.currentTarget.style.setProperty('--tilt-y', `${(x - 0.5) * 20}deg`)
                     event.currentTarget.style.setProperty('--glare-x', `${x * 100}%`)
                     event.currentTarget.style.setProperty('--glare-y', `${y * 100}%`)
                   }}
