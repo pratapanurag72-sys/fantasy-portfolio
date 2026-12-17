@@ -837,6 +837,7 @@ function App() {
                   <small>{skill.summary}</small>
                   <span className="skill-open-hint">CLICK TO DISTURB · DOUBLE-CLICK TO AWAKEN</span>
                 </button>
+                <div className="skill-border-beam" aria-hidden="true" />
                 <div className="skill-crack" aria-hidden="true" />
                 <div className="skill-energy" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
                 {openedSkill === skill.id && (
