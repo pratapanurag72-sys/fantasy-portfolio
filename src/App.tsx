@@ -735,7 +735,8 @@ function App() {
               { id: 'editing', number: '02', symbol: '✳', title: 'VIDEO EDITING', tools: 'CapCut · DaVinci Resolve (learning)', summary: 'Keyframing · Visual storytelling · Editing', brief: 'Shaping visuals into a story through timing, keyframes and transitions, while developing stronger pacing and sound design.', focus: 'PACING  /  KEYFRAMES  /  SOUND' },
               { id: 'creative-tech', number: '03', symbol: '⌘', title: 'CREATIVE TECHNOLOGY', tools: 'Blender AI Assistant · Resolve Companion', summary: 'AI-assisted workflows · Creative tool concepts', brief: 'Exploring ways to connect AI with creative software through assistant and companion tool concepts.', focus: 'AI WORKFLOWS  /  TOOL BUILDING' },
             ].map((skill) => (
-              <Reveal key={skill.id} className={`skill-card skill-relic ${shakingSkill === skill.id ? 'is-shaking' : ''} ${openedSkill === skill.id ? 'is-awakened' : ''} ${closingSkill === skill.id ? 'is-sealing' : ''}`}>
+              <Reveal key={skill.id} className="skill-card-reveal">
+                <div className={`skill-card skill-relic ${shakingSkill === skill.id ? 'is-shaking' : ''} ${openedSkill === skill.id ? 'is-awakened' : ''} ${closingSkill === skill.id ? 'is-sealing' : ''}`}>
                 <button
                   className="skill-card-trigger"
                   type="button"
@@ -747,19 +748,16 @@ function App() {
                     const rect = card.getBoundingClientRect()
                     const x = (event.clientX - rect.left) / rect.width
                     const y = (event.clientY - rect.top) / rect.height
-                    const tiltX = (0.5 - y) * 20
-                    const tiltY = (x - 0.5) * 20
-                    const angle = Math.hypot(tiltX, tiltY)
-                    const axisX = angle ? tiltY / angle : 0
-                    const axisY = angle ? tiltX / angle : 0
-                    card.style.setProperty('--tilt-rotation', `${axisX} ${axisY} 0 ${angle}deg`)
+                    card.style.setProperty('--tilt-x', `${(0.5 - y) * 20}deg`)
+                    card.style.setProperty('--tilt-y', `${(x - 0.5) * 20}deg`)
                     card.style.setProperty('--glare-x', `${x * 100}%`)
                     card.style.setProperty('--glare-y', `${y * 100}%`)
                   }}
                   onPointerLeave={(event) => {
                     const card = event.currentTarget.closest('.skill-relic') as HTMLElement | null
                     if (!card) return
-                    card.style.setProperty('--tilt-rotation', 'none')
+                    card.style.setProperty('--tilt-x', '0deg')
+                    card.style.setProperty('--tilt-y', '0deg')
                     card.style.setProperty('--glare-x', '50%')
                     card.style.setProperty('--glare-y', '50%')
                   }}
@@ -803,6 +801,7 @@ function App() {
                     </div>
                   </>
                 )}
+                </div>
               </Reveal>
             ))}
           </div>
