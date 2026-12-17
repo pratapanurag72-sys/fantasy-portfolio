@@ -253,18 +253,19 @@ kbd{
 .curve-keyframe.selected{stroke:#fff1ce;stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(109,215,231,.85));cursor:grab}
 
 
-/* Subtle Tilt Card treatment — restricted to the skill relics for now. */
-.skill-card-trigger{
+/* Full-card Tilt Card treatment — border, surface and contents move together. */
+.skill-relic{
   --tilt-x:0deg;
   --tilt-y:0deg;
   --glare-x:50%;
   --glare-y:50%;
+  position:relative;
   transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
   transform-style:preserve-3d;
-  transition:transform .18s ease;
+  transition:transform .18s ease, box-shadow .18s ease;
   will-change:transform;
 }
-.skill-card-trigger::after{
+.skill-relic::after{
   content:"";
   position:absolute;
   z-index:0;
@@ -272,19 +273,26 @@ kbd{
   border-radius:inherit;
   pointer-events:none;
   opacity:0;
-  background:radial-gradient(circle at var(--glare-x) var(--glare-y),rgba(220,190,150,.16),transparent 58%);
+  background:radial-gradient(circle at var(--glare-x) var(--glare-y),rgba(220,190,150,.2),transparent 58%);
   transition:opacity .2s ease;
 }
-.skill-card-trigger:hover::after{opacity:1}
-.skill-card-trigger>*{z-index:1}
+.skill-relic:hover::after{opacity:1}
+.skill-card-trigger{
+  position:relative;
+  z-index:1;
+  transform:none;
+  transition:none;
+}
 @media(hover:hover) and (pointer:fine){
-  .skill-card-trigger:hover{transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012)}
+  .skill-relic:hover{
+    transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
+  }
 }
 @media(hover:none){
-  .skill-card-trigger{transform:none;will-change:auto}
-  .skill-card-trigger::after{display:none}
+  .skill-relic{transform:none;will-change:auto}
+  .skill-relic::after{display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  .skill-card-trigger{transform:none;transition:none;will-change:auto}
-  .skill-card-trigger::after{display:none}
+  .skill-relic{transform:none;transition:none;will-change:auto}
+  .skill-relic::after{display:none}
 }
