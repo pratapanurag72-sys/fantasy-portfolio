@@ -740,6 +740,22 @@ function App() {
                   className="skill-card-trigger"
                   type="button"
                   aria-label={`Double-click to reveal ${skill.title} details`}
+                  onPointerMove={(event) => {
+                    if (event.pointerType !== 'mouse') return
+                    const rect = event.currentTarget.getBoundingClientRect()
+                    const x = (event.clientX - rect.left) / rect.width
+                    const y = (event.clientY - rect.top) / rect.height
+                    event.currentTarget.style.setProperty('--tilt-x', `${(0.5 - y) * 8}deg`)
+                    event.currentTarget.style.setProperty('--tilt-y', `${(x - 0.5) * 8}deg`)
+                    event.currentTarget.style.setProperty('--glare-x', `${x * 100}%`)
+                    event.currentTarget.style.setProperty('--glare-y', `${y * 100}%`)
+                  }}
+                  onPointerLeave={(event) => {
+                    event.currentTarget.style.setProperty('--tilt-x', '0deg')
+                    event.currentTarget.style.setProperty('--tilt-y', '0deg')
+                    event.currentTarget.style.setProperty('--glare-x', '50%')
+                    event.currentTarget.style.setProperty('--glare-y', '50%')
+                  }}
                   onClick={() => {
                     setShakingSkill(skill.id)
                     window.setTimeout(() => setShakingSkill((current) => current === skill.id ? null : current), 420)
