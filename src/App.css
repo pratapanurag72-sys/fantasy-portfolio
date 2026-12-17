@@ -297,3 +297,71 @@ kbd{
 .animated-ui-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:middle;color:currentColor;line-height:0}
 .animated-ui-icon svg{display:block;width:100%;height:100%}
 @media(prefers-reduced-motion:reduce){.animated-ui-icon{transition:none}}
+
+
+/* Continuous Tabs: a single sliding arcane selector for the skill relics. */
+.continuous-tabs{
+  --active-tab-index:0;
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:center;
+  width:min(100%,680px);
+  min-height:54px;
+  margin:34px auto 30px;
+  padding:5px;
+  border:1px solid rgba(192,177,157,.2);
+  border-radius:12px;
+  background:rgba(10,16,29,.78);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025),0 8px 24px rgba(0,0,0,.12);
+}
+.continuous-tabs-indicator{
+  position:absolute;
+  z-index:0;
+  top:5px;
+  bottom:5px;
+  left:5px;
+  width:calc((100% - 10px)/3);
+  border:1px solid rgba(213,169,120,.48);
+  border-radius:8px;
+  background:linear-gradient(145deg,rgba(213,169,120,.2),rgba(123,91,62,.13));
+  box-shadow:inset 0 1px 0 rgba(255,235,202,.08),0 0 18px rgba(213,169,120,.08);
+  transform:translateX(calc(var(--active-tab-index)*100%));
+  transition:transform .42s cubic-bezier(.22,1,.36,1);
+  pointer-events:none;
+}
+.continuous-tab{
+  position:relative;
+  z-index:1;
+  min-width:0;
+  min-height:42px;
+  padding:8px 10px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#9c9a9a;
+  font:600 8px/1.4 inherit;
+  letter-spacing:1.05px;
+  cursor:pointer;
+  transition:color .25s ease,text-shadow .25s ease;
+}
+.continuous-tab[aria-selected="true"]{
+  color:#f0d2a8;
+  text-shadow:0 0 12px rgba(213,169,120,.22);
+}
+.continuous-tab:hover{color:#f2d8b6}
+.continuous-tab:focus-visible{outline:2px solid #e9bd83;outline-offset:2px}
+.skill-grid-single{
+  display:grid;
+  grid-template-columns:minmax(0,540px);
+  justify-content:center;
+}
+.skill-grid-single .skill-card-reveal{width:100%}
+@media(max-width:760px){
+  .continuous-tabs{min-height:48px;margin:26px auto 24px;padding:4px}
+  .continuous-tabs-indicator{top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3)}
+  .continuous-tab{min-height:38px;padding:7px 3px;font-size:7px;letter-spacing:.55px}
+}
+@media(prefers-reduced-motion:reduce){
+  .continuous-tabs-indicator,.continuous-tab{transition:none}
+}
