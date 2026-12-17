@@ -281,7 +281,7 @@ kbd{
 .skill-card.skill-relic:hover{
   transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012);
 }
-/* Pointer-driven edge tracer: a short light streak snaps to the nearest card edge. */
+/* Pointer-driven edge tracer, mapped in the card's local coordinate space. */
 .skill-hover-tracer{
   position:absolute;
   z-index:2;
@@ -302,6 +302,7 @@ kbd{
 @media(hover:none){.skill-hover-tracer{display:none}}
 @media(prefers-reduced-motion:reduce){.skill-hover-tracer{transition:none}}
 
+.skill-card-trigger > *{pointer-events:none}
 .skill-card-trigger{position:relative;z-index:1;transform:none;transition:none}
 @media(hover:none){
   .skill-card.skill-relic{transform:none;will-change:auto}
