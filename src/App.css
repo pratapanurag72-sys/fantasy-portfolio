@@ -251,3 +251,40 @@ kbd{
 .curve-handle-line{stroke:rgba(109,215,231,.72);stroke-width:1.5;stroke-dasharray:4 3}
 .curve-handle{fill:#f3c77f;stroke:#fff0d8;stroke-width:1.5;cursor:grab;filter:drop-shadow(0 0 6px rgba(243,199,127,.7))}
 .curve-keyframe.selected{stroke:#fff1ce;stroke-width:2.5;filter:drop-shadow(0 0 8px rgba(109,215,231,.85));cursor:grab}
+
+
+/* Subtle Tilt Card treatment — restricted to the skill relics for now. */
+.skill-card-trigger{
+  --tilt-x:0deg;
+  --tilt-y:0deg;
+  --glare-x:50%;
+  --glare-y:50%;
+  transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform-style:preserve-3d;
+  transition:transform .18s ease;
+  will-change:transform;
+}
+.skill-card-trigger::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:0;
+  background:radial-gradient(circle at var(--glare-x) var(--glare-y),rgba(220,190,150,.16),transparent 58%);
+  transition:opacity .2s ease;
+}
+.skill-card-trigger:hover::after{opacity:1}
+.skill-card-trigger>*{z-index:1}
+@media(hover:hover) and (pointer:fine){
+  .skill-card-trigger:hover{transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.012)}
+}
+@media(hover:none){
+  .skill-card-trigger{transform:none;will-change:auto}
+  .skill-card-trigger::after{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .skill-card-trigger{transform:none;transition:none;will-change:auto}
+  .skill-card-trigger::after{display:none}
+}
