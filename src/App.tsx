@@ -809,6 +809,8 @@ function App() {
                     card.style.setProperty('--tilt-y', `${(x - 0.5) * 32}deg`)
                     card.style.setProperty('--glare-x', `${x * 100}%`)
                     card.style.setProperty('--glare-y', `${y * 100}%`)
+                    const angle = Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI + 90
+                    card.style.setProperty('--tracer-angle', `${angle}deg`)
                   }}
                   onPointerLeave={(event) => {
                     const card = event.currentTarget.closest('.skill-relic') as HTMLElement | null
@@ -837,7 +839,7 @@ function App() {
                   <small>{skill.summary}</small>
                   <span className="skill-open-hint">CLICK TO DISTURB · DOUBLE-CLICK TO AWAKEN</span>
                 </button>
-                <div className="skill-border-beam" aria-hidden="true" />
+                <div className="skill-hover-tracer" aria-hidden="true" />
                 <div className="skill-crack" aria-hidden="true" />
                 <div className="skill-energy" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
                 {openedSkill === skill.id && (
