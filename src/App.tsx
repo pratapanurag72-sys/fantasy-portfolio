@@ -14,6 +14,12 @@ gsap.registerPlugin(ScrollTrigger)
 
 type Zone = { id: string; title: string; subtitle: string; color: string; position: [number, number, number]; detail: string }
 
+const skillTabs = [
+  { id: '3d', label: '3D CREATION' },
+  { id: 'editing', label: 'VIDEO EDITING' },
+  { id: 'creative-tech', label: 'CREATIVE TECH' },
+]
+
 const zones: Zone[] = [
   { id: 'workshop', title: 'THE MAKER’S WORKSHOP', subtitle: '3D CREATION', color: '#f2ad63', position: [-8, 0, -5], detail: 'A place for 3D worlds, models, materials and the craft of building scenes.' },
   { id: 'arena', title: 'THE ELEMENTAL ARENA', subtitle: 'VFX • SIMULATIONS', color: '#73d8ee', position: [8, 0, -5], detail: 'Experiments in visual effects, procedural systems, lighting and simulations.' },
@@ -561,6 +567,7 @@ function App() {
   const [openedSkill, setOpenedSkill] = useState<string | null>(null)
   const [closingSkill, setClosingSkill] = useState<string | null>(null)
   const [shakingSkill, setShakingSkill] = useState<string | null>(null)
+  const [activeSkill, setActiveSkill] = useState('3d')
   const [isLoading, setIsLoading] = useState(true)
   const [worldBooted, setWorldBooted] = useState(false)
   const [worldActive, setWorldActive] = useState(false)
@@ -733,12 +740,46 @@ function App() {
         <section className="resume-section skills-section" id="skills">
           <Reveal className="section-label"><span>02 / CREATIVE TOOLKIT</span><i>WHAT I WORK WITH</i></Reveal>
           <Reveal><h2>Tools are only the beginning.<br/><em>It's what you create with them.</em></h2></Reveal>
-          <div className="skill-grid">
+          <div className="continuous-tabs" role="tablist" aria-label="Creative skill categories" style={{ '--active-tab-index': skillTabs.findIndex((tab) => tab.id === activeSkill) } as React.CSSProperties}>
+            <span className="continuous-tabs-indicator" aria-hidden="true" />
+            {skillTabs.map((tab, index) => (
+              <button
+                key={tab.id}
+                id={`skill-tab-${tab.id}`}
+                className="continuous-tab"
+                type="button"
+                role="tab"
+                aria-selected={activeSkill === tab.id}
+                aria-controls="skill-panel"
+                tabIndex={activeSkill === tab.id ? 0 : -1}
+                onClick={() => {
+                  setActiveSkill(tab.id)
+                  setOpenedSkill(null)
+                  setClosingSkill(null)
+                  setShakingSkill(null)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return
+                  event.preventDefault()
+                  const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? skillTabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + skillTabs.length) % skillTabs.length
+                  const nextTab = skillTabs[nextIndex]
+                  setActiveSkill(nextTab.id)
+                  setOpenedSkill(null)
+                  setClosingSkill(null)
+                  setShakingSkill(null)
+                  document.getElementById(`skill-tab-${nextTab.id}`)?.focus()
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <div className="skill-grid skill-grid-single" id="skill-panel" role="tabpanel" aria-labelledby={`skill-tab-${activeSkill}`}>
             {[
               { id: '3d', number: '01', symbol: '◈', title: '3D CREATION', tools: 'Blender', summary: 'Modelling · Materials · Lighting · Scene building', brief: 'Building objects and environments in Blender, then bringing them to life through materials, lighting and atmosphere.', focus: 'MODELLING  /  MATERIALS  /  LIGHTING' },
               { id: 'editing', number: '02', symbol: '✳', title: 'VIDEO EDITING', tools: 'CapCut · DaVinci Resolve (learning)', summary: 'Keyframing · Visual storytelling · Editing', brief: 'Shaping visuals into a story through timing, keyframes and transitions, while developing stronger pacing and sound design.', focus: 'PACING  /  KEYFRAMES  /  SOUND' },
               { id: 'creative-tech', number: '03', symbol: '⌘', title: 'CREATIVE TECHNOLOGY', tools: 'Blender AI Assistant · Resolve Companion', summary: 'AI-assisted workflows · Creative tool concepts', brief: 'Exploring ways to connect AI with creative software through assistant and companion tool concepts.', focus: 'AI WORKFLOWS  /  TOOL BUILDING' },
-            ].map((skill) => (
+            ].filter((skill) => skill.id === activeSkill).map((skill) => (
               <Reveal key={skill.id} className="skill-card-reveal">
                 <div className={`skill-card skill-relic ${shakingSkill === skill.id ? 'is-shaking' : ''} ${openedSkill === skill.id ? 'is-awakened' : ''} ${closingSkill === skill.id ? 'is-sealing' : ''}`}>
                 <button
