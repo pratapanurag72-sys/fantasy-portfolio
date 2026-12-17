@@ -20,6 +20,19 @@ const skillTabs = [
   { id: 'creative-tech', label: 'CREATIVE TECH' },
 ]
 
+function triggerRipple(event: React.PointerEvent<HTMLElement>) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  const element = event.currentTarget
+  const rect = element.getBoundingClientRect()
+  element.style.setProperty('--ripple-x', `${event.clientX - rect.left}px`)
+  element.style.setProperty('--ripple-y', `${event.clientY - rect.top}px`)
+  element.classList.remove('has-ripple')
+  window.requestAnimationFrame(() => {
+    element.classList.add('has-ripple')
+    window.setTimeout(() => element.classList.remove('has-ripple'), 650)
+  })
+}
+
 const zones: Zone[] = [
   { id: 'workshop', title: 'THE MAKER’S WORKSHOP', subtitle: '3D CREATION', color: '#f2ad63', position: [-8, 0, -5], detail: 'A place for 3D worlds, models, materials and the craft of building scenes.' },
   { id: 'arena', title: 'THE ELEMENTAL ARENA', subtitle: 'VFX • SIMULATIONS', color: '#73d8ee', position: [8, 0, -5], detail: 'Experiments in visual effects, procedural systems, lighting and simulations.' },
@@ -728,7 +741,7 @@ function App() {
             <p className="hero-pretitle">A CREATIVE JOURNEY IN PROGRESS</p>
             <h1>Making ideas<br/>feel <em>alive.</em></h1>
             <p className="hero-description">I'm developing my craft across 3D creation, visual effects and video editing — bringing imagination into visual experiences.</p>
-            <div className="hero-actions"><a className="primary-link" href="#about">EXPLORE MY JOURNEY <UseAnimations animation={arrowUpRight} size={16} className="animated-ui-icon" /></a><a className="text-link" href="#world">DISCOVER MY WORK <UseAnimations animation={arrowDownCircle} interaction="hover-replay" size={17} className="animated-ui-icon" /></a></div>
+            <div className="hero-actions"><a className="primary-link ripple-target" href="#about" onPointerDown={triggerRipple}>EXPLORE MY JOURNEY <UseAnimations animation={arrowUpRight} size={16} className="animated-ui-icon" /></a><a className="text-link ripple-target" href="#world" onPointerDown={triggerRipple}>DISCOVER MY WORK <UseAnimations animation={arrowDownCircle} interaction="hover-replay" size={17} className="animated-ui-icon" /></a></div>
           </div>
           <div className="hero-side-note"><span>PORTFOLIO / 2026</span><span>SCROLL TO EXPLORE</span><i>↓</i></div><div className="hero-index">01 <span>—</span> 04</div>
         </section>
@@ -746,8 +759,9 @@ function App() {
               <button
                 key={tab.id}
                 id={`skill-tab-${tab.id}`}
-                className="continuous-tab"
+                className="continuous-tab ripple-target"
                 type="button"
+                onPointerDown={triggerRipple}
                 role="tab"
                 aria-selected={activeSkill === tab.id}
                 aria-controls="skill-panel"
@@ -901,7 +915,7 @@ function App() {
         <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
         <h2>{selected.title}</h2><p>{selected.detail}</p>
         <div className="coming-soon">PORTFOLIO CONTENT <span>COMING SOON</span></div>
-        <button className="return-button" onClick={() => setSelected(null)}>RETURN TO THE ISLAND</button>
+        <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => setSelected(null)}>RETURN TO THE ISLAND</button>
       </div>}
       <footer><span>✦ &nbsp; A PERSONAL CREATIVE UNIVERSE</span><span>PROTOTYPE 01 — THE HUB ISLAND</span></footer>
     </section>
