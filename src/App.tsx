@@ -748,8 +748,8 @@ function App() {
                     const rect = card.getBoundingClientRect()
                     const x = (event.clientX - rect.left) / rect.width
                     const y = (event.clientY - rect.top) / rect.height
-                    card.style.setProperty('--tilt-x', `${(0.5 - y) * 20}deg`)
-                    card.style.setProperty('--tilt-y', `${(x - 0.5) * 20}deg`)
+                    card.style.setProperty('--tilt-x', `${(0.5 - y) * 32}deg`)
+                    card.style.setProperty('--tilt-y', `${(x - 0.5) * 32}deg`)
                     card.style.setProperty('--glare-x', `${x * 100}%`)
                     card.style.setProperty('--glare-y', `${y * 100}%`)
                   }}
