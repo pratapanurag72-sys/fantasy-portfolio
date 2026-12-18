@@ -51,9 +51,11 @@ function LoadedModel({
     mixer.timeScale = isPlaying ? 1 : 0
   }, [mixer, isPlaying])
 
-  useEffect(() => () => {
-    mixer.stopAllAction()
-    mixer.uncacheRoot(scene)
+  useEffect(() => {
+    return () => {
+      mixer.stopAllAction()
+      mixer.uncacheRoot(scene)
+    }
   }, [mixer, scene])
 
   useFrame((_, delta) => mixer.update(delta))
