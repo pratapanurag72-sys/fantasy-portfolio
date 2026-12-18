@@ -252,8 +252,6 @@ function evaluateCameraCurve(time: number, points: CameraCurvePoint[]) {
     if (t <= b.time) {
       const span = b.time - a.time
       const u = THREE.MathUtils.clamp((t - a.time) / Math.max(.001, span), 0, 1)
-      const c1 = THREE.MathUtils.clamp(a.time + span * a.outgoing.x, a.time, b.time)
-      const c2 = THREE.MathUtils.clamp(b.time + span * b.incoming.x, a.time, b.time)
       const y1 = THREE.MathUtils.clamp(a.progress + span * a.outgoing.y, 0, 1)
       const y2 = THREE.MathUtils.clamp(b.progress + span * b.incoming.y, 0, 1)
       const v = 1 - u
