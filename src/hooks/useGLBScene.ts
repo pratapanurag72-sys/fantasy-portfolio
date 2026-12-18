@@ -69,7 +69,9 @@ function disposeGLTFScenes(roots: THREE.Object3D[]) {
         objectMaterials.forEach((material) => {
           if (!material) return
           materials.add(material)
-          collectTextures(material, textures, visitedValues)
+          Object.values(material).forEach((value) =>
+            collectTextures(value, textures, visitedValues),
+          )
         })
       }
 
