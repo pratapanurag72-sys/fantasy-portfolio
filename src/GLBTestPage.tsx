@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
+import * as THREE from 'three'
+import { useGLBScene } from './hooks/useGLBScene'
+
+const SAMPLE_GLB_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Box/glTF-Binary/Box.glb'
+
+function LoadedModel({ scene }: { scene: THREE.Group }) {
+  const bounds = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(scene)
+    const size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    const maxDimension = Math.max(size.x, size.y, size.z, 0.001)
+    return { center, scale: 2.5 / maxDimension }
+  }, [scene])
+
+  useEffect(() => {
+    scene.scale.setScalar(bounds.scale)
+    scene.position.set(
+      -bounds.center.x * bounds.scale,
+      -bounds.center.y * bounds.scale,
+      -bounds.center.z * bounds.scale,
+    )
+    return () => {
+      scene.scale.setScalar(1)
+      scene.position.set(0, 0, 0)
+    }
+  }, [scene, bounds])
+
+  return <primitive object={scene} />
+}
+
+function GLBTestCanvas({ scene }: { scene: THREE.Group | null }) {
+  return (
+    <Canvas
+      camera={{ position: [3.5, 2.6, 3.5], fov: 45, near: 0.1, far: 100 }}
+      dpr={1}
+      gl={{ antialias: false, powerPreference: 'low-power' }}
+    >
+      <color attach="background" args={['#111827']} />
+      <ambientLight intensity={1.1} />
+      <directionalLight position={[4, 6, 3]} intensity={2} />
+      {scene && <LoadedModel scene={scene} />}
+      <gridHelper args={[8, 16, '#52617a', '#29364a']} />
+      <OrbitControls makeDefault enableDamping dampingFactor={0.08} />
+    </Canvas>
+  )
+}
+
+export default function GLBTestPage() {
+  const [draftUrl, setDraftUrl] = useState(SAMPLE_GLB_URL)
+  const [activeUrl, setActiveUrl] = useState<string | null>(SAMPLE_GLB_URL)
+  const { scene, animations, status, progress, error } = useGLBScene(activeUrl)
+
+  const loadModel = () => {
+    const nextUrl = draftUrl.trim()
+    if (nextUrl) setActiveUrl(nextUrl)
+  }
+
+  return (
+    <main className="glb-test-page">
+      <header className="glb-test-header">
+        <div>
+          <span className="glb-test-kicker">PORTFOLIO ENGINEERING / TEST 01</span>
+          <h1>GLB Scene Loader</h1>
+          <p>Isolated model-loading test. This page does not change the main portfolio world.</p>
+        </div>
+        <a href="/">← Back to portfolio</a>
+      </header>
+
+      <section className="glb-test-workspace">
+        <div className="glb-test-viewer">
+          <GLBTestCanvas scene={scene} />
+          {!scene && (
+            <div className="glb-test-overlay">
+              {status === 'loading' && <strong>Loading model…</strong>}
+              {status === 'error' && <strong>Model failed to load</strong>}
+              {status === 'idle' && <strong>Enter a GLB URL to begin</strong>}
+              {status === 'loading' && progress !== null && <span>{progress}%</span>}
+              {status === 'loading' && progress === null && <span>Waiting for file size information…</span>}
+              {status === 'error' && <span>{error}</span>}
+            </div>
+          )}
+        </div>
+
+        <aside className="glb-test-panel">
+          <label htmlFor="glb-url">GLB file URL</label>
+          <input
+            id="glb-url"
+            type="url"
+            value={draftUrl}
+            onChange={(event) => setDraftUrl(event.target.value)}
+            placeholder="https://…/model.glb"
+          />
+          <button type="button" onClick={loadModel} disabled={!draftUrl.trim() || status === 'loading'}>
+            {status === 'loading' ? 'LOADING…' : 'LOAD MODEL'}
+          </button>
+
+          <div className="glb-test-status">
+            <span>Status</span>
+            <strong data-status={status}>{status.toUpperCase()}</strong>
+          </div>
+          {status === 'loading' && (
+            <div className="glb-test-progress">
+              <div style={{ width: progress === null ? '100%' : `${progress}%` }} />
+            </div>
+          )}
+          {status === 'ready' && (
+            <div className="glb-test-result">
+              <strong>Model loaded successfully</strong>
+              <span>{animations.length} animation clip(s) found</span>
+              <span>Drag to orbit · Scroll to zoom</span>
+            </div>
+          )}
+          {status === 'error' && <p className="glb-test-error">{error}</p>}
+          <p className="glb-test-note">The default is a tiny Khronos sample model. Later, paste a public asset URL from the portfolio-public Supabase bucket here to test your own GLB.</p>
+        </aside>
+      </section>
+    </main>
+  )
+}
