@@ -496,3 +496,12 @@ kbd{
 .glb-animation-controls label{margin:0;color:#c5b7a3;font-size:9px;letter-spacing:1px}
 .glb-animation-controls select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ffffff30;border-radius:4px;background:#0d1220;color:#eee;font:11px Manrope}
 .glb-animation-controls button{margin-top:0}
+
+.glb-resource-diagnostics{margin-top:20px;padding:14px;border:1px solid rgba(213,169,120,.25);border-radius:6px;background:rgba(10,15,27,.55)}
+.glb-resource-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d5b58f;font-size:9px;letter-spacing:1px}
+.glb-resource-heading span{color:#9ed4a8;font-size:8px}
+.glb-resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+.glb-resource-grid div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.glb-resource-grid strong{font-size:20px;font-weight:600;color:#f1e5d2;font-variant-numeric:tabular-nums}
+.glb-resource-grid span{font-size:8px;color:#a9a8b4}
+.glb-resource-diagnostics p{margin:12px 0 0;color:#9296a5;font-size:9px;line-height:1.6}
