@@ -457,3 +457,5 @@ kbd{
 .published-project-item span,.published-project-item small{color:#c9b99f;font-size:9px;letter-spacing:.6px}
 .published-project-item p{margin:6px 0 0;font-size:10px;line-height:1.6;color:#b8bac7}
 .published-project-item small{flex-shrink:0;text-transform:uppercase}
+
+.zone-modal{max-height:min(82vh,720px);overflow-y:auto}
