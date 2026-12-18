@@ -44,8 +44,8 @@ function collectTextures(
 
 /**
  * Dispose resources belonging to every scene returned by one GLTF load.
- * Sets prevent disposing shared geometry, materials, textures, or image data
- * more than once when a glTF contains multiple scenes.
+ * Sets prevent disposing shared geometry, materials, or textures more than
+ * once when a glTF contains multiple scenes.
  */
 function disposeGLTFScenes(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>()
@@ -127,6 +127,7 @@ export function useGLBScene(url: string | null): GLBSceneState {
     }
 
     setState({
+      loadedUrl: null,
       scene: null,
       animations: [],
       status: 'loading',
