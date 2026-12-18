@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
@@ -65,16 +65,31 @@ function LoadedModel({
   return <primitive object={scene} />
 }
 
+type ResourceStats = { geometries: number; textures: number; programs: number }
+
+function ResourceDiagnostics({ onUpdate }: { onUpdate: (stats: ResourceStats) => void }) {
+  const gl = useThree((state) => state.gl)
+  const elapsed = useRef(0)
+  useFrame((_, delta) => {
+    elapsed.current += delta
+    if (elapsed.current < 0.5) return
+    elapsed.current = 0
+    onUpdate({ geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs?.length ?? 0 })
+  })
+  return null
+}
 function GLBTestCanvas({
   scene,
   animations,
   selectedAnimation,
   isPlaying,
+  onResourceStats,
 }: {
   scene: THREE.Group | null
   animations: THREE.AnimationClip[]
   selectedAnimation: number
   isPlaying: boolean
+  onResourceStats: (stats: ResourceStats) => void
 }) {
   return (
     <Canvas
@@ -82,6 +97,7 @@ function GLBTestCanvas({
       dpr={1}
       gl={{ antialias: false, powerPreference: 'low-power' }}
     >
+      <ResourceDiagnostics onUpdate={onResourceStats} />
       <color attach="background" args={['#111827']} />
       <ambientLight intensity={1.1} />
       <directionalLight position={[4, 6, 3]} intensity={2} />
@@ -104,6 +120,7 @@ export default function GLBTestPage() {
   const [activeUrl, setActiveUrl] = useState<string | null>(SAMPLE_GLB_URL)
   const [selectedAnimation, setSelectedAnimation] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [resourceStats, setResourceStats] = useState<ResourceStats>({ geometries: 0, textures: 0, programs: 0 })
   const { scene, animations, status, progress, error } = useGLBScene(activeUrl)
 
   const loadModel = () => {
@@ -133,6 +150,7 @@ export default function GLBTestPage() {
             animations={animations}
             selectedAnimation={selectedAnimation}
             isPlaying={isPlaying}
+            onResourceStats={setResourceStats}
           />
           {!scene && (
             <div className="glb-test-overlay">
@@ -194,6 +212,15 @@ export default function GLBTestPage() {
               </button>
             </div>
           )}
+          <section className="glb-resource-diagnostics" aria-live="polite">
+            <div className="glb-resource-heading"><strong>RESOURCE DIAGNOSTICS</strong><span>LIVE</span></div>
+            <div className="glb-resource-grid">
+              <div><strong>{resourceStats.geometries}</strong><span>Geometries</span></div>
+              <div><strong>{resourceStats.textures}</strong><span>Textures</span></div>
+              <div><strong>{resourceStats.programs}</strong><span>Programs</span></div>
+            </div>
+            <p>Renderer resource counts, not VRAM usage. Counts may include shared renderer resources.</p>
+          </section>
           {status === 'error' && <p className="glb-test-error">{error}</p>}
           <p className="glb-test-note">The default is a tiny Khronos sample model. Later, paste a public asset URL from the portfolio-public Supabase bucket here to test your own GLB.</p>
         </aside>
