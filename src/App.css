@@ -490,3 +490,9 @@ kbd{
 .glb-test-error,.glb-test-note{font-size:10px;line-height:1.7;color:#d99a9a;overflow-wrap:anywhere}
 .glb-test-note{margin-top:22px;color:#9698a7}
 @media(max-width:760px){.glb-test-header{flex-direction:column}.glb-test-workspace{grid-template-columns:1fr}.glb-test-viewer{height:52svh;min-height:300px}}
+
+
+.glb-animation-controls{display:grid;gap:9px;margin-top:18px;padding-top:16px;border-top:1px solid #ffffff20}
+.glb-animation-controls label{margin:0;color:#c5b7a3;font-size:9px;letter-spacing:1px}
+.glb-animation-controls select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ffffff30;border-radius:4px;background:#0d1220;color:#eee;font:11px Manrope}
+.glb-animation-controls button{margin-top:0}
