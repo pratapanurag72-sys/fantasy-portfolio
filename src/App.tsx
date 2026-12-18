@@ -7,6 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import UseAnimations from 'react-useanimations'
 import arrowDownRight from 'react-useanimations/lib/arrowDownRight'
 import './App.css'
+import { usePublishedProjects } from './hooks/usePublishedProjects'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -573,6 +574,7 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
 }
 
 function App() {
+  const { projects, status: projectsStatus, error: projectsError } = usePublishedProjects()
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
   const [openedSkill, setOpenedSkill] = useState<string | null>(null)
@@ -939,7 +941,27 @@ function App() {
         <button className="close-button" onClick={() => setSelected(null)} aria-label="Close">×</button>
         <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
         <h2>{selected.title}</h2><p>{selected.detail}</p>
-        <div className="coming-soon">PORTFOLIO CONTENT <span>COMING SOON</span></div>
+        <div className="published-projects" aria-live="polite">
+          <div className="published-projects-heading">PUBLISHED PROJECTS <span>{projectsStatus === 'ready' ? projects.length : '—'}</span></div>
+          {projectsStatus === 'loading' && <p className="projects-message">Gathering published projects…</p>}
+          {projectsStatus === 'unconfigured' && <p className="projects-message">The database connection needs its local environment settings before projects can load.</p>}
+          {projectsStatus === 'error' && <p className="projects-message">Projects could not be loaded. Check the Supabase connection and table permissions. <span>{projectsError}</span></p>}
+          {projectsStatus === 'ready' && projects.length === 0 && <p className="projects-message">No projects have been published yet. Draft projects remain hidden from visitors.</p>}
+          {projectsStatus === 'ready' && projects.length > 0 && (
+            <div className="published-project-list">
+              {projects.map((project) => (
+                <article className="published-project-item" key={project.id}>
+                  <div>
+                    <h3>{project.title}</h3>
+                    {project.subtitle && <span>{project.subtitle}</span>}
+                    {project.summary && <p>{project.summary}</p>}
+                  </div>
+                  {project.category && <small>{project.category}</small>}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
         <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => setSelected(null)}>RETURN TO THE ISLAND</button>
       </div>}
       <footer><span>✦ &nbsp; A PERSONAL CREATIVE UNIVERSE</span><span>PROTOTYPE 01 — THE HUB ISLAND</span></footer>
