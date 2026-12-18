@@ -9,6 +9,7 @@ import arrowDownRight from 'react-useanimations/lib/arrowDownRight'
 import './App.css'
 import { usePublishedProjects } from './hooks/usePublishedProjects'
 import { usePublishedProjectScenes } from './hooks/usePublishedProjectScenes'
+import SceneModelViewer from './SceneModelViewer'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -575,8 +576,11 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
 function App() {
   const { projects, status: projectsStatus, error: projectsError } = usePublishedProjects()
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
+  const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null)
   const { scenes, status: scenesStatus, error: scenesError } = usePublishedProjectScenes(selectedProjectId)
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
+  const selectedScene = scenes.find((scene) => scene.id === selectedSceneId) ?? null
+  const selectedSceneModel = selectedScene?.assets.find((asset) => asset.asset_type === 'model') ?? null
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
   const [openedSkill, setOpenedSkill] = useState<string | null>(null)
@@ -970,7 +974,7 @@ function App() {
                       type="button"
                       className="return-button"
                       aria-pressed={selectedProjectId === project.id}
-                      onClick={() => setSelectedProjectId((current) => current === project.id ? null : project.id)}
+                      onClick={() => { setSelectedSceneId(null); setSelectedProjectId((current) => current === project.id ? null : project.id) }}
                     >
                       {selectedProjectId === project.id ? 'HIDE SCENES' : 'VIEW SCENES'}
                     </button>
@@ -999,7 +1003,19 @@ function App() {
                         <span>{scene.scene_key} · {scene.scene_kind}</span>
                         <p>{scene.assets.length} public asset{scene.assets.length === 1 ? '' : 's'} available</p>
                       </div>
-                      {scene.is_entry_scene && <small>ENTRY SCENE</small>}
+                      <div className="published-scene-actions">
+                        {scene.scene_kind === 'model_viewer' && (
+                          <button
+                            type="button"
+                            className="return-button"
+                            disabled={!scene.assets.some((asset) => asset.asset_type === 'model')}
+                            onClick={() => setSelectedSceneId(scene.id)}
+                          >
+                            OPEN SCENE
+                          </button>
+                        )}
+                        {scene.is_entry_scene && <small>ENTRY SCENE</small>}
+                      </div>
                     </article>
                   ))}
                 </div>
@@ -1009,6 +1025,13 @@ function App() {
         </div>
         <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null) }}>RETURN TO THE ISLAND</button>
       </div>}
+      {selectedScene && selectedSceneModel && (
+        <SceneModelViewer
+          title={selectedScene.title}
+          url={selectedSceneModel.url}
+          onClose={() => setSelectedSceneId(null)}
+        />
+      )}
       <footer><span>✦ &nbsp; A PERSONAL CREATIVE UNIVERSE</span><span>PROTOTYPE 01 — THE HUB ISLAND</span></footer>
     </section>
     </main>
