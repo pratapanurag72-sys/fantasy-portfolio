@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 export type GLBSceneStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 export type GLBSceneState = {
+  loadedUrl: string | null
   scene: THREE.Group | null
   animations: THREE.AnimationClip[]
   status: GLBSceneStatus
@@ -92,25 +93,14 @@ function disposeGLTFScenes(roots: THREE.Object3D[]) {
   geometries.forEach((geometry) => geometry.dispose())
   materials.forEach((material) => material.dispose())
 
-  const closedImages = new Set<ImageBitmap>()
-  textures.forEach((texture) => {
-    texture.dispose()
-
-    // GLTFLoader may use ImageBitmapLoader. Texture.dispose() releases the
-    // Three.js GPU resource, while close() releases the decoded CPU-side bitmap.
-    const image = texture.image
-    if (
-      typeof ImageBitmap !== 'undefined' &&
-      image instanceof ImageBitmap &&
-      !closedImages.has(image)
-    ) {
-      closedImages.add(image)
-      image.close()
-    }
-  })
+  // Release Three.js GPU resources. Do not call ImageBitmap.close() here:
+  // the renderer may still hold a reference during React Three Fiber's
+  // unmount/commit lifecycle. Let the bitmap be garbage-collected instead.
+  textures.forEach((texture) => texture.dispose())
 }
 
 const emptyState: GLBSceneState = {
+  loadedUrl: null,
   scene: null,
   animations: [],
   status: 'idle',
@@ -158,6 +148,7 @@ export function useGLBScene(url: string | null): GLBSceneState {
 
         loadedScenes = scenes
         setState({
+          loadedUrl: url,
           scene: gltf.scene,
           animations: gltf.animations,
           status: 'ready',
@@ -182,6 +173,7 @@ export function useGLBScene(url: string | null): GLBSceneState {
         if (cancelled) return
 
         setState({
+          loadedUrl: null,
           scene: null,
           animations: [],
           status: 'error',
@@ -201,6 +193,19 @@ export function useGLBScene(url: string | null): GLBSceneState {
       }
     }
   }, [url])
+
+  // Never expose a scene loaded from the previous URL during the render
+  // before the new URL's effect has started and cleared the old state.
+  if (state.loadedUrl !== url) {
+    return {
+      loadedUrl: null,
+      scene: null,
+      animations: [],
+      status: url ? 'loading' : 'idle',
+      progress: url ? 0 : null,
+      error: null,
+    }
+  }
 
   return state
 }
