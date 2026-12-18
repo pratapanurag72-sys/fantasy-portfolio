@@ -443,3 +443,17 @@ kbd{
 @media(prefers-reduced-motion:reduce){
   .ripple-target.has-ripple::after{animation:none;opacity:0}
 }
+
+
+/* Published project records loaded from the read-only Supabase API. */
+.published-projects{margin:22px 0 24px;padding:17px 0;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+.published-projects-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;color:#d9c7ab;font-size:9px;letter-spacing:1.5px}
+.published-projects-heading span{color:#f1d3a7}
+.projects-message{margin:0!important;font-size:11px!important;line-height:1.7!important;color:#aaaebe!important}
+.projects-message span{display:block;margin-top:5px;color:#d8a9a9;font-size:10px;overflow-wrap:anywhere}
+.published-project-list{display:grid;gap:10px;max-height:220px;overflow:auto;padding-right:4px}
+.published-project-item{display:flex;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(255,255,255,.035)}
+.published-project-item h3{margin:0 0 4px;color:#f3e8d7;font:500 13px Cinzel,serif}
+.published-project-item span,.published-project-item small{color:#c9b99f;font-size:9px;letter-spacing:.6px}
+.published-project-item p{margin:6px 0 0;font-size:10px;line-height:1.6;color:#b8bac7}
+.published-project-item small{flex-shrink:0;text-transform:uppercase}
