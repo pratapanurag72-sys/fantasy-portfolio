@@ -453,6 +453,8 @@ kbd{
 .projects-message span{display:block;margin-top:5px;color:#d8a9a9;font-size:10px;overflow-wrap:anywhere}
 .published-project-list{display:grid;gap:10px;max-height:220px;overflow:auto;padding-right:4px}
 .published-project-item{display:flex;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(255,255,255,.035)}
+.published-project-thumb{width:76px;height:62px;flex:0 0 76px;object-fit:cover;border-radius:6px;background:rgba(0,0,0,.25)}
+.published-project-copy{min-width:0;flex:1}
 .published-project-item h3{margin:0 0 4px;color:#f3e8d7;font:500 13px Cinzel,serif}
 .published-project-item span,.published-project-item small{color:#c9b99f;font-size:9px;letter-spacing:.6px}
 .published-project-item p{margin:6px 0 0;font-size:10px;line-height:1.6;color:#b8bac7}
