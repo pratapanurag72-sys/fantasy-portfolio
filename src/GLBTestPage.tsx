@@ -44,7 +44,9 @@ function LoadedModel({
     mixer.stopAllAction()
     const clip = animations[selectedAnimation]
     if (clip) mixer.clipAction(clip).reset().play()
-    return () => mixer.stopAllAction()
+    return () => {
+      mixer.stopAllAction()
+    }
   }, [mixer, animations, selectedAnimation])
 
   useEffect(() => {
