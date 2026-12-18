@@ -8,6 +8,7 @@ import UseAnimations from 'react-useanimations'
 import arrowDownRight from 'react-useanimations/lib/arrowDownRight'
 import './App.css'
 import { usePublishedProjects } from './hooks/usePublishedProjects'
+import { usePublishedProjectScenes } from './hooks/usePublishedProjectScenes'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -573,6 +574,9 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
 
 function App() {
   const { projects, status: projectsStatus, error: projectsError } = usePublishedProjects()
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
+  const { scenes, status: scenesStatus, error: scenesError } = usePublishedProjectScenes(selectedProjectId)
+  const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
   const [nearby, setNearby] = useState<Zone | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
   const [openedSkill, setOpenedSkill] = useState<string | null>(null)
@@ -962,14 +966,48 @@ function App() {
                     <h3>{project.title}</h3>
                     {project.subtitle && <span>{project.subtitle}</span>}
                     {project.summary && <p>{project.summary}</p>}
+                    <button
+                      type="button"
+                      className="return-button"
+                      aria-pressed={selectedProjectId === project.id}
+                      onClick={() => setSelectedProjectId((current) => current === project.id ? null : project.id)}
+                    >
+                      {selectedProjectId === project.id ? 'HIDE SCENES' : 'VIEW SCENES'}
+                    </button>
                   </div>
                   {project.category && <small>{project.category}</small>}
                 </article>
               ))}
             </div>
           )}
+          {selectedProjectId && (
+            <div className="published-scenes" aria-live="polite" style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.14)' }}>
+              <div className="published-projects-heading">
+                PROJECT SCENES <span>{scenesStatus === 'ready' ? scenes.length : '—'}</span>
+              </div>
+              {selectedProject && <p className="projects-message">{selectedProject.title}</p>}
+              {scenesStatus === 'loading' && <p className="projects-message">Gathering published scenes…</p>}
+              {scenesStatus === 'unconfigured' && <p className="projects-message">The database connection is not configured.</p>}
+              {scenesStatus === 'error' && <p className="projects-message">Scenes could not be loaded. <span>{scenesError}</span></p>}
+              {scenesStatus === 'ready' && scenes.length === 0 && <p className="projects-message">No scenes have been published for this project yet.</p>}
+              {scenesStatus === 'ready' && scenes.length > 0 && (
+                <div className="published-project-list">
+                  {scenes.map((scene) => (
+                    <article className="published-project-item" key={scene.id}>
+                      <div className="published-project-copy">
+                        <h3>{scene.title}</h3>
+                        <span>{scene.scene_key} · {scene.scene_kind}</span>
+                        <p>{scene.assets.length} public asset{scene.assets.length === 1 ? '' : 's'} available</p>
+                      </div>
+                      {scene.is_entry_scene && <small>ENTRY SCENE</small>}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
-        <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => setSelected(null)}>RETURN TO THE ISLAND</button>
+        <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null) }}>RETURN TO THE ISLAND</button>
       </div>}
       <footer><span>✦ &nbsp; A PERSONAL CREATIVE UNIVERSE</span><span>PROTOTYPE 01 — THE HUB ISLAND</span></footer>
     </section>
