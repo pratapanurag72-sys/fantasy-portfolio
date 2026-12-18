@@ -951,7 +951,16 @@ function App() {
             <div className="published-project-list">
               {projects.map((project) => (
                 <article className="published-project-item" key={project.id}>
-                  <div>
+                  {project.thumbnail_url && (
+                    <img
+                      className="published-project-thumb"
+                      src={project.thumbnail_url}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  <div className="published-project-copy">
                     <h3>{project.title}</h3>
                     {project.subtitle && <span>{project.subtitle}</span>}
                     {project.summary && <p>{project.summary}</p>}
