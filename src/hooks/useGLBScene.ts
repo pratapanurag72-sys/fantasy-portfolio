@@ -13,53 +13,92 @@ export type GLBSceneState = {
 }
 
 /**
- * Dispose resources owned by a GLTF scene.
- * This loader does not use Three.js global caches, so the loaded resources
- * belong to this scene instance and can be released when it is no longer used.
+ * Collect textures nested in material properties, arrays, and shader uniforms.
+ * The visited set protects against cyclic uniform structures.
  */
-function disposeGLBScene(root: THREE.Object3D) {
+function collectTextures(
+  value: unknown,
+  textures: Set<THREE.Texture>,
+  visited: WeakSet<object>,
+) {
+  if (value instanceof THREE.Texture) {
+    textures.add(value)
+    return
+  }
+
+  if (!value || typeof value !== 'object') return
+  if (visited.has(value)) return
+  visited.add(value)
+
+  if (Array.isArray(value)) {
+    value.forEach((item) => collectTextures(item, textures, visited))
+    return
+  }
+
+  const prototype = Object.getPrototypeOf(value)
+  if (prototype !== Object.prototype && prototype !== null) return
+
+  Object.values(value).forEach((item) => collectTextures(item, textures, visited))
+}
+
+/**
+ * Dispose resources belonging to every scene returned by one GLTF load.
+ * Sets prevent disposing shared geometry, materials, textures, or image data
+ * more than once when a glTF contains multiple scenes.
+ */
+function disposeGLTFScenes(roots: THREE.Object3D[]) {
   const geometries = new Set<THREE.BufferGeometry>()
   const materials = new Set<THREE.Material>()
   const textures = new Set<THREE.Texture>()
+  const visitedValues = new WeakSet<object>()
 
-  root.traverse((object) => {
-    const mesh = object as THREE.Mesh
-    if (!mesh.isMesh) return
+  roots.forEach((root) => {
+    root.traverse((object) => {
+      const renderable = object as THREE.Mesh | THREE.Line | THREE.Points
+      if (
+        renderable instanceof THREE.Mesh ||
+        renderable instanceof THREE.Line ||
+        renderable instanceof THREE.Points
+      ) {
+        if (renderable.geometry) geometries.add(renderable.geometry)
 
-    if (mesh.geometry) geometries.add(mesh.geometry)
+        const objectMaterials = Array.isArray(renderable.material)
+          ? renderable.material
+          : [renderable.material]
 
-    const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-    for (const material of meshMaterials) {
-      if (!material) continue
-      materials.add(material)
-
-      for (const value of Object.values(material)) {
-        if (value instanceof THREE.Texture) textures.add(value)
+        objectMaterials.forEach((material) => {
+          if (!material) return
+          materials.add(material)
+          collectTextures(material, textures, visitedValues)
+        })
       }
 
-      const shaderMaterial = material as THREE.ShaderMaterial
-      if (shaderMaterial.uniforms) {
-        for (const uniform of Object.values(shaderMaterial.uniforms)) {
-          const value = uniform?.value
-          if (value instanceof THREE.Texture) textures.add(value)
-          if (Array.isArray(value)) {
-            for (const item of value) {
-              if (item instanceof THREE.Texture) textures.add(item)
-            }
-          }
-        }
+      const skinnedMesh = object as THREE.SkinnedMesh
+      if (skinnedMesh.isSkinnedMesh && skinnedMesh.skeleton.boneTexture) {
+        textures.add(skinnedMesh.skeleton.boneTexture)
       }
-    }
-
-    const skinnedMesh = object as THREE.SkinnedMesh
-    if (skinnedMesh.isSkinnedMesh && skinnedMesh.skeleton.boneTexture) {
-      textures.add(skinnedMesh.skeleton.boneTexture)
-    }
+    })
   })
 
   geometries.forEach((geometry) => geometry.dispose())
   materials.forEach((material) => material.dispose())
-  textures.forEach((texture) => texture.dispose())
+
+  const closedImages = new Set<ImageBitmap>()
+  textures.forEach((texture) => {
+    texture.dispose()
+
+    // GLTFLoader may use ImageBitmapLoader. Texture.dispose() releases the
+    // Three.js GPU resource, while close() releases the decoded CPU-side bitmap.
+    const image = texture.image
+    if (
+      typeof ImageBitmap !== 'undefined' &&
+      image instanceof ImageBitmap &&
+      !closedImages.has(image)
+    ) {
+      closedImages.add(image)
+      image.close()
+    }
+  })
 }
 
 const emptyState: GLBSceneState = {
@@ -71,16 +110,15 @@ const emptyState: GLBSceneState = {
 }
 
 /**
- * Load a GLB from a URL without using a global model cache.
- * Progress is a percentage when the server reports a content length,
- * otherwise it remains null until loading completes.
+ * Load a GLB/glTF URL without a global model cache.
+ * Progress is available when the server reports a content length.
  */
 export function useGLBScene(url: string | null): GLBSceneState {
   const [state, setState] = useState<GLBSceneState>(emptyState)
 
   useEffect(() => {
     let cancelled = false
-    let loadedScene: THREE.Group | null = null
+    let loadedScenes: THREE.Object3D[] = []
 
     if (!url) {
       setState(emptyState)
@@ -102,12 +140,14 @@ export function useGLBScene(url: string | null): GLBSceneState {
     loader.load(
       url,
       (gltf) => {
+        const scenes = gltf.scenes.length > 0 ? gltf.scenes : [gltf.scene]
+
         if (cancelled) {
-          disposeGLBScene(gltf.scene)
+          disposeGLTFScenes(scenes)
           return
         }
 
-        loadedScene = gltf.scene
+        loadedScenes = scenes
         setState({
           scene: gltf.scene,
           animations: gltf.animations,
@@ -137,14 +177,14 @@ export function useGLBScene(url: string | null): GLBSceneState {
           animations: [],
           status: 'error',
           progress: null,
-          error: reason instanceof Error ? reason.message : 'Could not load the GLB scene.',
+          error: reason instanceof Error ? reason.message : 'Could not load the GLTF scene.',
         })
       },
     )
 
     return () => {
       cancelled = true
-      if (loadedScene) disposeGLBScene(loadedScene)
+      if (loadedScenes.length > 0) disposeGLTFScenes(loadedScenes)
     }
   }, [url])
 
