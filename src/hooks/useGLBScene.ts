@@ -83,13 +83,6 @@ function disposeGLTFScenes(roots: THREE.Object3D[]) {
     })
   })
 
-  console.info('[GLB cleanup] disposing resources', {
-    geometries: geometries.size,
-    materials: materials.size,
-    textures: textures.size,
-    roots: roots.length,
-  })
-
   geometries.forEach((geometry) => geometry.dispose())
   materials.forEach((material) => material.dispose())
 
@@ -186,12 +179,7 @@ export function useGLBScene(url: string | null): GLBSceneState {
 
     return () => {
       cancelled = true
-      if (loadedScenes.length > 0) {
-        console.info('[GLB cleanup] URL effect cleanup ran')
-        disposeGLTFScenes(loadedScenes)
-      } else {
-        console.info('[GLB cleanup] URL effect cleanup ran; no loaded scenes to dispose')
-      }
+      if (loadedScenes.length > 0) disposeGLTFScenes(loadedScenes)
     }
   }, [url])
 
