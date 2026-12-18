@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { useGLBScene } from './hooks/useGLBScene'
@@ -7,7 +7,17 @@ import './App.css'
 
 const SAMPLE_GLB_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Box/glTF-Binary/Box.glb'
 
-function LoadedModel({ scene }: { scene: THREE.Group }) {
+function LoadedModel({
+  scene,
+  animations,
+  selectedAnimation,
+  isPlaying,
+}: {
+  scene: THREE.Group
+  animations: THREE.AnimationClip[]
+  selectedAnimation: number
+  isPlaying: boolean
+}) {
   const bounds = useMemo(() => {
     const box = new THREE.Box3().setFromObject(scene)
     const size = box.getSize(new THREE.Vector3())
@@ -15,6 +25,7 @@ function LoadedModel({ scene }: { scene: THREE.Group }) {
     const maxDimension = Math.max(size.x, size.y, size.z, 0.001)
     return { center, scale: 2.5 / maxDimension }
   }, [scene])
+  const mixer = useMemo(() => new THREE.AnimationMixer(scene), [scene])
 
   useEffect(() => {
     scene.scale.setScalar(bounds.scale)
@@ -29,10 +40,38 @@ function LoadedModel({ scene }: { scene: THREE.Group }) {
     }
   }, [scene, bounds])
 
+  useEffect(() => {
+    mixer.stopAllAction()
+    const clip = animations[selectedAnimation]
+    if (clip) mixer.clipAction(clip).reset().play()
+    return () => mixer.stopAllAction()
+  }, [mixer, animations, selectedAnimation])
+
+  useEffect(() => {
+    mixer.timeScale = isPlaying ? 1 : 0
+  }, [mixer, isPlaying])
+
+  useEffect(() => () => {
+    mixer.stopAllAction()
+    mixer.uncacheRoot(scene)
+  }, [mixer, scene])
+
+  useFrame((_, delta) => mixer.update(delta))
+
   return <primitive object={scene} />
 }
 
-function GLBTestCanvas({ scene }: { scene: THREE.Group | null }) {
+function GLBTestCanvas({
+  scene,
+  animations,
+  selectedAnimation,
+  isPlaying,
+}: {
+  scene: THREE.Group | null
+  animations: THREE.AnimationClip[]
+  selectedAnimation: number
+  isPlaying: boolean
+}) {
   return (
     <Canvas
       camera={{ position: [3.5, 2.6, 3.5], fov: 45, near: 0.1, far: 100 }}
@@ -42,7 +81,14 @@ function GLBTestCanvas({ scene }: { scene: THREE.Group | null }) {
       <color attach="background" args={['#111827']} />
       <ambientLight intensity={1.1} />
       <directionalLight position={[4, 6, 3]} intensity={2} />
-      {scene && <LoadedModel scene={scene} />}
+      {scene && (
+        <LoadedModel
+          scene={scene}
+          animations={animations}
+          selectedAnimation={selectedAnimation}
+          isPlaying={isPlaying}
+        />
+      )}
       <gridHelper args={[8, 16, '#52617a', '#29364a']} />
       <OrbitControls makeDefault enableDamping dampingFactor={0.08} />
     </Canvas>
@@ -52,11 +98,17 @@ function GLBTestCanvas({ scene }: { scene: THREE.Group | null }) {
 export default function GLBTestPage() {
   const [draftUrl, setDraftUrl] = useState(SAMPLE_GLB_URL)
   const [activeUrl, setActiveUrl] = useState<string | null>(SAMPLE_GLB_URL)
+  const [selectedAnimation, setSelectedAnimation] = useState(0)
+  const [isPlaying, setIsPlaying] = useState(false)
   const { scene, animations, status, progress, error } = useGLBScene(activeUrl)
 
   const loadModel = () => {
     const nextUrl = draftUrl.trim()
-    if (nextUrl) setActiveUrl(nextUrl)
+    if (nextUrl) {
+      setIsPlaying(false)
+      setSelectedAnimation(0)
+      setActiveUrl(nextUrl)
+    }
   }
 
   return (
@@ -72,7 +124,12 @@ export default function GLBTestPage() {
 
       <section className="glb-test-workspace">
         <div className="glb-test-viewer">
-          <GLBTestCanvas scene={scene} />
+          <GLBTestCanvas
+            scene={scene}
+            animations={animations}
+            selectedAnimation={selectedAnimation}
+            isPlaying={isPlaying}
+          />
           {!scene && (
             <div className="glb-test-overlay">
               {status === 'loading' && <strong>Loading model…</strong>}
@@ -112,6 +169,25 @@ export default function GLBTestPage() {
               <strong>Model loaded successfully</strong>
               <span>{animations.length} animation clip(s) found</span>
               <span>Drag to orbit · Scroll to zoom</span>
+            </div>
+          )}
+          {status === 'ready' && animations.length > 0 && (
+            <div className="glb-animation-controls">
+              <label htmlFor="glb-animation">ANIMATION CLIP</label>
+              <select
+                id="glb-animation"
+                value={selectedAnimation}
+                onChange={(event) => setSelectedAnimation(Number(event.target.value))}
+              >
+                {animations.map((clip, index) => (
+                  <option key={`${clip.name}-${index}`} value={index}>
+                    {clip.name || `Animation ${index + 1}`}
+                  </option>
+                ))}
+              </select>
+              <button type="button" onClick={() => setIsPlaying((playing) => !playing)}>
+                {isPlaying ? 'PAUSE ANIMATION' : 'PLAY ANIMATION'}
+              </button>
             </div>
           )}
           {status === 'error' && <p className="glb-test-error">{error}</p>}
