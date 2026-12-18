@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { getPublicStorageUrl } from './storage'
 
 export type PublishedProject = {
   id: string
@@ -10,6 +11,7 @@ export type PublishedProject = {
   sort_order: number
   thumbnail_bucket: string | null
   thumbnail_path: string | null
+  thumbnail_url: string | null
   published_at: string | null
 }
 
@@ -26,5 +28,9 @@ export async function getPublishedProjects(): Promise<PublishedProject[]> {
     .order('published_at', { ascending: false })
 
   if (error) throw error
-  return data ?? []
+
+  return (data ?? []).map((project) => ({
+    ...project,
+    thumbnail_url: getPublicStorageUrl(project.thumbnail_bucket, project.thumbnail_path),
+  }))
 }
