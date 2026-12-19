@@ -130,16 +130,20 @@ function ProjectDoor({ project, position, rotation, active, onEnter }: {
 }) {
   const [hovered, setHovered] = useState(false)
   const awakened = active || hovered
+  const environmentProject = /environment|cart|world|scene/i.test(`${project.category ?? ''} ${project.slug}`)
+  const frameColor = environmentProject ? '#778779' : '#77717a'
+  const doorColor = environmentProject ? '#485044' : '#50382f'
+  const trimColor = environmentProject ? '#a9b99b' : '#d5ad7c'
 
   return (
     <group position={position} rotation={[0, rotation, 0]}>
       <mesh position={[-0.88, 1.38, 0]}>
         <boxGeometry args={[0.18, 2.8, 0.34]} />
-        <meshStandardMaterial color="#77717a" roughness={0.92} emissive="#8c6844" emissiveIntensity={awakened ? 0.32 : 0.04} />
+        <meshStandardMaterial color={frameColor} roughness={0.92} emissive="#8c6844" emissiveIntensity={awakened ? 0.32 : 0.04} />
       </mesh>
       <mesh position={[0.88, 1.38, 0]}>
         <boxGeometry args={[0.18, 2.8, 0.34]} />
-        <meshStandardMaterial color="#77717a" roughness={0.92} emissive="#8c6844" emissiveIntensity={awakened ? 0.32 : 0.04} />
+        <meshStandardMaterial color={frameColor} roughness={0.92} emissive="#8c6844" emissiveIntensity={awakened ? 0.32 : 0.04} />
       </mesh>
       <mesh position={[0, 2.78, 0]}>
         <boxGeometry args={[1.94, 0.2, 0.34]} />
@@ -147,12 +151,12 @@ function ProjectDoor({ project, position, rotation, active, onEnter }: {
       </mesh>
       <mesh position={[0, 1.32, 0.02]} castShadow>
         <boxGeometry args={[1.55, 2.48, 0.16]} />
-        <meshStandardMaterial color="#50382f" roughness={0.92} />
+        <meshStandardMaterial color={doorColor} roughness={0.92} />
       </mesh>
       {[-0.48, 0, 0.48].map((x, index) => (
         <mesh key={index} position={[x, 1.32, 0.115]}>
           <boxGeometry args={[0.39, 2.3, 0.055]} />
-          <meshStandardMaterial color={index === 1 ? "#79523a" : "#694632"} roughness={0.9} />
+          <meshStandardMaterial color={environmentProject ? (index === 1 ? "#6f8065" : "#596b55") : (index === 1 ? "#79523a" : "#694632")} roughness={0.9} />
         </mesh>
       ))}
       <mesh position={[0, 0.67, 0.16]}>
@@ -170,7 +174,7 @@ function ProjectDoor({ project, position, rotation, active, onEnter }: {
       <Text position={[0, 3.08, 0.15]} fontSize={0.145} maxWidth={1.62} color="#f4dfbd" anchorX="center" textAlign="center" outlineWidth={0.012} outlineColor="#211b20">
         {project.title.toUpperCase()}
       </Text>
-      <Text position={[0, 2.88, 0.15]} fontSize={0.075} maxWidth={1.62} color="#d5ad7c" anchorX="center" textAlign="center">
+      <Text position={[0, 2.88, 0.15]} fontSize={0.075} maxWidth={1.62} color={trimColor} anchorX="center" textAlign="center">
         {(project.category ?? 'PORTFOLIO PROJECT').toUpperCase()}
       </Text>
       <Text position={[0, 0.36, 0.22]} fontSize={0.09} color={awakened ? "#ffe0a7" : "#d3bd9d"} anchorX="center" outlineWidth={0.008} outlineColor="#211b20">
@@ -207,14 +211,15 @@ function ProjectHall({ projects, playerPosition, activeProjectId, onNearbyProjec
   useFrame(() => {
     let closest: PublishedProject | null = null
     let closestDistance = 4.15
-    projects.forEach((project, index) => {
+    for (let index = 0; index < projects.length; index += 1) {
+      const project = projects[index]
       const [x, , z] = projectDoorPosition(index)
       const distance = Math.hypot(playerPosition.current.x - x, playerPosition.current.z - z)
       if (distance < closestDistance) {
         closest = project
         closestDistance = distance
       }
-    })
+    }
     const nextId = closest?.id ?? null
     if (lastNearbyId.current !== nextId) {
       lastNearbyId.current = nextId
