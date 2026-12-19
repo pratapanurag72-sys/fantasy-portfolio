@@ -23,6 +23,7 @@ export function usePublishedProjectScenes(projectId: string | null) {
     }
 
     if (!isSupabaseConfigured) {
+      setLoadedProjectId(projectId)
       setStatus('unconfigured')
       return () => { cancelled = true }
     }
