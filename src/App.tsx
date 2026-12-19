@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Billboard, Stars, Text } from '@react-three/drei'
 import * as THREE from 'three'
@@ -748,7 +748,7 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
 }
 
 function App() {
-  const { projects, status: projectsStatus, error: projectsError } = usePublishedProjects()
+  const { projects } = usePublishedProjects()
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null)
   const { scenes, status: scenesStatus, error: scenesError } = usePublishedProjectScenes(selectedProjectId)
@@ -773,12 +773,12 @@ function App() {
   const descentProgress = useRef(0)
   const cameraCurve = useRef<CameraCurvePoint[]>(initialCameraCurve)
 
-  const openProjectEntry = (project: PublishedProject) => {
+  const openProjectEntry = useCallback((project: PublishedProject) => {
     setSelected(null)
     setSelectedSceneId(null)
     setSelectedProjectId(project.id)
     setNearbyProject(null)
-  }
+  }, [])
 
   const beginLoading = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -912,7 +912,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [nearby, nearbyProject, selected, selectedProjectId])
+  }, [nearby, nearbyProject, selected, selectedProjectId, openProjectEntry])
 
   return (
     <main ref={motionRoot} className="portfolio-shell">
@@ -1135,80 +1135,9 @@ function App() {
         <button className="close-button" onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null) }} aria-label="Close">×</button>
         <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
         <h2>{selected.title}</h2><p>{selected.detail}</p>
-        <div className="published-projects" aria-live="polite">
-          <div className="published-projects-heading">PUBLISHED PROJECTS <span>{projectsStatus === 'ready' ? projects.length : '—'}</span></div>
-          {projectsStatus === 'loading' && <p className="projects-message">Gathering published projects…</p>}
-          {projectsStatus === 'unconfigured' && <p className="projects-message">The database connection needs its local environment settings before projects can load.</p>}
-          {projectsStatus === 'error' && <p className="projects-message">Projects could not be loaded. Check the Supabase connection and table permissions. <span>{projectsError}</span></p>}
-          {projectsStatus === 'ready' && projects.length === 0 && <p className="projects-message">No projects have been published yet. Draft projects remain hidden from visitors.</p>}
-          {projectsStatus === 'ready' && projects.length > 0 && (
-            <div className="published-project-list">
-              {projects.map((project) => (
-                <article className="published-project-item" key={project.id}>
-                  {project.thumbnail_url && (
-                    <img
-                      className="published-project-thumb"
-                      src={project.thumbnail_url}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
-                  <div className="published-project-copy">
-                    <h3>{project.title}</h3>
-                    {project.subtitle && <span>{project.subtitle}</span>}
-                    {project.summary && <p>{project.summary}</p>}
-                    <button
-                      type="button"
-                      className="return-button"
-                      aria-pressed={selectedProjectId === project.id}
-                      onClick={() => { setSelectedSceneId(null); setSelectedProjectId((current) => current === project.id ? null : project.id) }}
-                    >
-                      {selectedProjectId === project.id ? 'HIDE SCENES' : 'VIEW SCENES'}
-                    </button>
-                  </div>
-                  {project.category && <small>{project.category}</small>}
-                </article>
-              ))}
-            </div>
-          )}
-          {selectedProjectId && (
-            <div className="published-scenes" aria-live="polite" style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.14)' }}>
-              <div className="published-projects-heading">
-                PROJECT SCENES <span>{scenesStatus === 'ready' ? scenes.length : '—'}</span>
-              </div>
-              {selectedProject && <p className="projects-message">{selectedProject.title}</p>}
-              {scenesStatus === 'loading' && <p className="projects-message">Gathering published scenes…</p>}
-              {scenesStatus === 'unconfigured' && <p className="projects-message">The database connection is not configured.</p>}
-              {scenesStatus === 'error' && <p className="projects-message">Scenes could not be loaded. <span>{scenesError}</span></p>}
-              {scenesStatus === 'ready' && scenes.length === 0 && <p className="projects-message">No scenes have been published for this project yet.</p>}
-              {scenesStatus === 'ready' && scenes.length > 0 && (
-                <div className="published-project-list">
-                  {scenes.map((scene) => (
-                    <article className="published-project-item" key={scene.id}>
-                      <div className="published-project-copy">
-                        <h3>{scene.title}</h3>
-                        <span>{scene.scene_key} · {scene.scene_kind}</span>
-                        <p>{scene.assets.length} public asset{scene.assets.length === 1 ? '' : 's'} available</p>
-                      </div>
-                      <div className="published-scene-actions">
-                        {scene.assets.some((asset) => asset.asset_type === 'model') && (
-                          <button
-                            type="button"
-                            className="return-button"
-                            onClick={() => setSelectedSceneId(scene.id)}
-                          >
-                            OPEN SCENE
-                          </button>
-                        )}
-                        {scene.is_entry_scene && <small>ENTRY SCENE</small>}
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+        <div className="published-projects">
+          <div className="published-projects-heading">PROJECT EXHIBITION</div>
+          <p className="projects-message">Published work is displayed as physical entrances in the stone hallway. Follow the corridor ahead to explore each project.</p>
         </div>
         <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null) }}>RETURN TO THE ISLAND</button>
       </div>}
