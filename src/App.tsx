@@ -1004,11 +1004,10 @@ function App() {
                         <p>{scene.assets.length} public asset{scene.assets.length === 1 ? '' : 's'} available</p>
                       </div>
                       <div className="published-scene-actions">
-                        {scene.scene_kind === 'model_viewer' && (
+                        {scene.assets.some((asset) => asset.asset_type === 'model') && (
                           <button
                             type="button"
                             className="return-button"
-                            disabled={!scene.assets.some((asset) => asset.asset_type === 'model')}
                             onClick={() => setSelectedSceneId(scene.id)}
                           >
                             OPEN SCENE
