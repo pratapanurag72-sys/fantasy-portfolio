@@ -757,6 +757,8 @@ function App() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null)
   const [pendingProjectEntryId, setPendingProjectEntryId] = useState<string | null>(null)
+  const [projectToConfirm, setProjectToConfirm] = useState<PublishedProject | null>(null)
+  const [zoneToConfirm, setZoneToConfirm] = useState<Zone | null>(null)
   const { scenes, status: scenesStatus, error: scenesError, loadedProjectId } = usePublishedProjectScenes(selectedProjectId)
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
   const selectedScene = scenes.find((scene) => scene.id === selectedSceneId) ?? null
@@ -782,9 +784,15 @@ function App() {
   const openProjectEntry = useCallback((project: PublishedProject) => {
     setSelected(null)
     setSelectedSceneId(null)
-    setSelectedProjectId(project.id)
-    setPendingProjectEntryId(project.id)
+    setProjectToConfirm(project)
   }, [])
+
+  const confirmProjectEntry = useCallback(() => {
+    if (!projectToConfirm) return
+    setSelectedProjectId(projectToConfirm.id)
+    setPendingProjectEntryId(projectToConfirm.id)
+    setProjectToConfirm(null)
+  }, [projectToConfirm])
 
   const beginLoading = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -925,25 +933,27 @@ function App() {
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === 'e' && nearbyProject && !selected && !selectedProjectId) openProjectEntry(nearbyProject)
-      else if (event.key.toLowerCase() === 'e' && nearby && !selected && !selectedProjectId) setSelected(nearby)
+      if (event.key.toLowerCase() === 'e' && nearbyProject && !selected && !selectedProjectId && !projectToConfirm && !zoneToConfirm) openProjectEntry(nearbyProject)
+      else if (event.key.toLowerCase() === 'e' && nearby && !selected && !selectedProjectId && !projectToConfirm && !zoneToConfirm) setZoneToConfirm(nearby)
       if (event.key === 'Escape') {
         setSelected(null)
         setSelectedProjectId(null)
         setSelectedSceneId(null)
         setPendingProjectEntryId(null)
+        setProjectToConfirm(null)
+        setZoneToConfirm(null)
       }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [nearby, nearbyProject, selected, selectedProjectId, openProjectEntry])
+  }, [nearby, nearbyProject, selected, selectedProjectId, projectToConfirm, zoneToConfirm, openProjectEntry])
 
   return (
     <main ref={motionRoot} className="portfolio-shell">
       <div className="scroll-progress" aria-hidden="true" />
       <div className="world-canvas-layer">
         <Canvas frameloop={!worldBooted || worldActive ? 'always' : 'demand'} camera={{ position: [0, 32, 24], fov: 55 }} dpr={0.55} gl={{ antialias: false, powerPreference: "low-power" }}>
-          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} invalidateRef={invalidateWorld} projects={projects} activeProjectId={nearbyProject?.id ?? null} onNearbyProject={setNearbyProject} onEnterProject={openProjectEntry} />
+          <World onNearby={setNearby} onEnter={setZoneToConfirm} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} invalidateRef={invalidateWorld} projects={projects} activeProjectId={nearbyProject?.id ?? null} onNearbyProject={setNearbyProject} onEnterProject={openProjectEntry} />
         </Canvas>
       </div>
       <section className="resume-experience" id="top">
@@ -1155,6 +1165,27 @@ function App() {
       <div className="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>ESC</kbd> CLOSE</span><span><kbd>DRAG</kbd> LOOK AROUND</span></div>
       {nearbyProject && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearbyProject.title}</strong><small>Enter project</small></div></div>}
       {!nearbyProject && nearby && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearby.title}</strong><small>Enter this realm</small></div></div>}
+      {zoneToConfirm && <div className="zone-modal entry-confirm-modal" role="dialog" aria-modal="true" aria-label={`Confirm entry to ${zoneToConfirm.title}`}>
+        <span className="eyebrow" style={{ color: zoneToConfirm.color }}>REALM GATEWAY</span>
+        <h2>Enter {zoneToConfirm.title}?</h2>
+        <p>{zoneToConfirm.detail}</p>
+        <p className="entry-confirm-note">You are about to leave the island hub and enter another realm.</p>
+        <div className="entry-confirm-actions">
+          <button className="entry-cancel-button" type="button" onClick={() => setZoneToConfirm(null)}>CANCEL</button>
+          <button className="return-button" type="button" onClick={() => { setSelected(zoneToConfirm); setZoneToConfirm(null) }}>ENTER REALM</button>
+        </div>
+      </div>}
+      {projectToConfirm && <div className="zone-modal entry-confirm-modal" role="dialog" aria-modal="true" aria-label={`Confirm entry to ${projectToConfirm.title}`}>
+        <span className="eyebrow">PROJECT GATEWAY</span>
+        <h2>Enter {projectToConfirm.title}?</h2>
+        {projectToConfirm.subtitle && <p className="project-entry-subtitle">{projectToConfirm.subtitle}</p>}
+        <p>{projectToConfirm.summary || 'You are about to open this project scene.'}</p>
+        <p className="entry-confirm-note">The project scene will load only after you confirm.</p>
+        <div className="entry-confirm-actions">
+          <button className="entry-cancel-button" type="button" onClick={() => setProjectToConfirm(null)}>CANCEL</button>
+          <button className="return-button" type="button" onClick={confirmProjectEntry}>ENTER PROJECT</button>
+        </div>
+      </div>}
       {selected && <div className="zone-modal">
         <button className="close-button" onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }} aria-label="Close">×</button>
         <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
