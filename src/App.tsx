@@ -920,7 +920,7 @@ function App() {
         return
       }
     }
-    if (scenesStatus === 'ready' || scenesStatus === 'error') setPendingProjectEntryId(null)
+    if (scenesStatus === 'ready' || scenesStatus === 'error' || scenesStatus === 'unconfigured') setPendingProjectEntryId(null)
   }, [pendingProjectEntryId, selectedProjectId, loadedProjectId, scenesStatus, scenes])
 
   useEffect(() => {
@@ -1174,10 +1174,12 @@ function App() {
           {selectedProject.summary && <p>{selectedProject.summary}</p>}
           <div className="published-projects" aria-live="polite">
             <div className="published-projects-heading">AVAILABLE SCENES <span>{scenesStatus === 'ready' ? scenes.length : '—'}</span></div>
-            {scenesStatus === 'loading' && <p className="projects-message">Unlocking the project…</p>}
-            {scenesStatus === 'error' && <p className="projects-message">Scenes could not be loaded. <span>{scenesError}</span></p>}
-            {scenesStatus === 'ready' && scenes.length === 0 && <p className="projects-message">No published scenes are available for this project yet.</p>}
-            {scenesStatus === 'ready' && scenes.length > 0 && (
+            {loadedProjectId !== selectedProjectId && <p className="projects-message">Unlocking the project…</p>}
+            {loadedProjectId === selectedProjectId && scenesStatus === 'loading' && <p className="projects-message">Unlocking the project…</p>}
+            {loadedProjectId === selectedProjectId && scenesStatus === 'unconfigured' && <p className="projects-message">The project database is not configured.</p>}
+            {loadedProjectId === selectedProjectId && scenesStatus === 'error' && <p className="projects-message">Scenes could not be loaded. <span>{scenesError}</span></p>}
+            {loadedProjectId === selectedProjectId && scenesStatus === 'ready' && scenes.length === 0 && <p className="projects-message">No published scenes are available for this project yet.</p>}
+            {loadedProjectId === selectedProjectId && scenesStatus === 'ready' && scenes.length > 0 && (
               <div className="published-project-list">
                 {scenes.map((scene) => (
                   <article className="published-project-item" key={scene.id}>
