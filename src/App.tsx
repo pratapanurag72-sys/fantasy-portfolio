@@ -782,7 +782,6 @@ function App() {
     setSelected(null)
     setSelectedSceneId(null)
     setSelectedProjectId(project.id)
-    setNearbyProject(null)
   }, [])
 
   const beginLoading = () => {
@@ -1142,7 +1141,7 @@ function App() {
         <h2>{selected.title}</h2><p>{selected.detail}</p>
         <div className="published-projects">
           <div className="published-projects-heading">PROJECT EXHIBITION</div>
-          <p className="projects-message">Published work is displayed as physical entrances in the stone hallway. Follow the corridor ahead to explore each project.</p>
+          <p className="projects-message">Published work is displayed as physical entrances in the stone hallway beyond the central monument. Each door leads to a project.</p>
         </div>
         <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null) }}>RETURN TO THE ISLAND</button>
       </div>}
