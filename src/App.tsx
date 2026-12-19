@@ -756,7 +756,8 @@ function App() {
   const { projects } = usePublishedProjects()
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null)
-  const { scenes, status: scenesStatus, error: scenesError } = usePublishedProjectScenes(selectedProjectId)
+  const [pendingProjectEntryId, setPendingProjectEntryId] = useState<string | null>(null)
+  const { scenes, status: scenesStatus, error: scenesError, loadedProjectId } = usePublishedProjectScenes(selectedProjectId)
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
   const selectedScene = scenes.find((scene) => scene.id === selectedSceneId) ?? null
   const selectedSceneModel = selectedScene?.assets.find((asset) => asset.asset_type === 'model') ?? null
@@ -782,6 +783,7 @@ function App() {
     setSelected(null)
     setSelectedSceneId(null)
     setSelectedProjectId(project.id)
+    setPendingProjectEntryId(project.id)
   }, [])
 
   const beginLoading = () => {
@@ -905,6 +907,23 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!pendingProjectEntryId || pendingProjectEntryId !== selectedProjectId) return
+    if (loadedProjectId !== pendingProjectEntryId) return
+    if (scenesStatus === 'ready') {
+      const projectScenes = scenes.filter((scene) => scene.project_id === pendingProjectEntryId)
+      const entryScene = projectScenes.find((scene) =>
+        scene.is_entry_scene && scene.assets.some((asset) => asset.asset_type === 'model'),
+      ) ?? projectScenes.find((scene) => scene.assets.some((asset) => asset.asset_type === 'model'))
+      if (entryScene) {
+        setSelectedSceneId(entryScene.id)
+        setPendingProjectEntryId(null)
+        return
+      }
+    }
+    if (scenesStatus === 'ready' || scenesStatus === 'error') setPendingProjectEntryId(null)
+  }, [pendingProjectEntryId, selectedProjectId, loadedProjectId, scenesStatus, scenes])
+
+  useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === 'e' && nearbyProject && !selected && !selectedProjectId) openProjectEntry(nearbyProject)
       else if (event.key.toLowerCase() === 'e' && nearby && !selected && !selectedProjectId) setSelected(nearby)
@@ -912,6 +931,7 @@ function App() {
         setSelected(null)
         setSelectedProjectId(null)
         setSelectedSceneId(null)
+        setPendingProjectEntryId(null)
       }
     }
     window.addEventListener('keydown', handleKey)
@@ -1136,18 +1156,18 @@ function App() {
       {nearbyProject && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearbyProject.title}</strong><small>Enter project</small></div></div>}
       {!nearbyProject && nearby && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearby.title}</strong><small>Enter this realm</small></div></div>}
       {selected && <div className="zone-modal">
-        <button className="close-button" onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null) }} aria-label="Close">×</button>
+        <button className="close-button" onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }} aria-label="Close">×</button>
         <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
         <h2>{selected.title}</h2><p>{selected.detail}</p>
         <div className="published-projects">
           <div className="published-projects-heading">PROJECT EXHIBITION</div>
           <p className="projects-message">Published work is displayed as physical entrances in the stone hallway beyond the central monument. Each door leads to a project.</p>
         </div>
-        <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null) }}>RETURN TO THE ISLAND</button>
+        <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }}>RETURN TO THE ISLAND</button>
       </div>}
       {!selected && selectedProjectId && selectedProject && (
         <div className="zone-modal project-entry-modal" role="dialog" aria-modal="true" aria-label={`${selectedProject.title} project entry`}>
-          <button className="close-button" onClick={() => { setSelectedProjectId(null); setSelectedSceneId(null) }} aria-label="Close">×</button>
+          <button className="close-button" onClick={() => { setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }} aria-label="Close">×</button>
           <span className="eyebrow">PROJECT DISCOVERED</span>
           <h2>{selectedProject.title}</h2>
           {selectedProject.subtitle && <p className="project-entry-subtitle">{selectedProject.subtitle}</p>}
@@ -1175,14 +1195,14 @@ function App() {
               </div>
             )}
           </div>
-          <button className="return-button" onClick={() => { setSelectedProjectId(null); setSelectedSceneId(null) }}>RETURN TO HALL</button>
+          <button className="return-button" onClick={() => { setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }}>RETURN TO HALL</button>
         </div>
       )}
       {selectedScene && selectedSceneModel && (
         <SceneModelViewer
           title={selectedScene.title}
           url={selectedSceneModel.url}
-          onClose={() => setSelectedSceneId(null)}
+          onClose={() => { setSelectedSceneId(null); setSelectedProjectId(null); setPendingProjectEntryId(null) }}
         />
       )}
       <footer><span>✦ &nbsp; A PERSONAL CREATIVE UNIVERSE</span><span>PROTOTYPE 01 — THE HUB ISLAND</span></footer>
