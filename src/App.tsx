@@ -118,7 +118,7 @@ function Portal({ zone, active, playerPosition, onEnter }: { zone: Zone; active:
 function projectDoorPosition(index: number): [number, number, number] {
   const side = index % 2 === 0 ? -1 : 1
   const row = Math.floor(index / 2)
-  return [side * 3.62, 0.5, -5.4 - row * 2.8]
+  return [side * 3.62, 0.5, -7.2 - row * 2.8]
 }
 
 function ProjectDoor({ project, position, rotation, active, onEnter }: {
@@ -198,9 +198,9 @@ function ProjectHall({ projects, playerPosition, activeProjectId, onNearbyProjec
 }) {
   const lastNearbyId = useRef<string | null>(null)
   const rows = Math.max(1, Math.ceil(projects.length / 2))
-  const frontZ = -3.4
-  const lastDoorZ = -5.4 - (rows - 1) * 2.8
-  const endZ = Math.min(-11.2, lastDoorZ - 1.8)
+  const frontZ = -5.4
+  const lastDoorZ = -7.2 - (rows - 1) * 2.8
+  const endZ = Math.min(-13.2, lastDoorZ - 1.8)
   const length = frontZ - endZ
   const centerZ = (frontZ + endZ) / 2
 
@@ -686,7 +686,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress,
   useEffect(() => { invalidateRef.current = invalidate; return () => { invalidateRef.current = null } }, [invalidate, invalidateRef])
   const playerPosition = useRef(new THREE.Vector3(0, 0, 1))
   const hallRows = Math.max(1, Math.ceil(projects.length / 2))
-  const hallEndZ = Math.min(-11.2, -5.4 - (hallRows - 1) * 2.8 - 1.8)
+  const hallEndZ = Math.min(-13.2, -7.2 - (hallRows - 1) * 2.8 - 1.8)
   const playerMinZ = Math.min(-12, hallEndZ + 0.6)
   return (
     <>
@@ -707,7 +707,7 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress,
         const radius = 12 + (i % 3) * 0.7
         const x = Math.cos(angle) * radius
         const z = Math.sin(angle) * radius
-        if (Math.abs(x) < 4.8 && z < -3) return null
+        if (Math.abs(x) < 6.2 && z < -3) return null
         return <Tree key={i} position={[x, 0.45, z]} scale={0.75 + (i % 4) * 0.12} />
       })}
       <ProjectHall projects={projects} playerPosition={playerPosition} activeProjectId={activeProjectId} onNearbyProject={onNearbyProject} onEnterProject={onEnterProject} />
