@@ -462,6 +462,13 @@ kbd{
 
 .zone-modal{max-height:min(82vh,720px);overflow-y:auto}
 
+.entry-confirm-modal{z-index:8}
+.entry-confirm-note{margin-top:18px;padding-top:13px;border-top:1px solid rgba(233,194,139,.18);color:#d7bd98!important;font-size:11px!important}
+.entry-confirm-actions{display:flex;gap:10px;margin-top:22px}
+.entry-confirm-actions .return-button,.entry-cancel-button{flex:1;min-width:0;padding:13px 10px;font:700 9px Manrope;letter-spacing:1.3px;cursor:pointer}
+.entry-cancel-button{border:1px solid rgba(225,215,198,.35);background:rgba(255,255,255,.04);color:#e6d9c8;transition:.2s}
+.entry-cancel-button:hover{border-color:#d5ad7c;background:rgba(213,173,124,.1);color:#fff0d9}
+@media(max-width:420px){.entry-confirm-actions{flex-direction:column}}
 .project-entry-modal .project-entry-subtitle{margin:0 0 10px!important;color:#d5ad7c!important;font-size:10px!important;letter-spacing:1.2px;text-transform:uppercase}
 .project-entry-modal .published-projects{margin-top:18px}
 .project-entry-modal .published-project-item{align-items:center}
