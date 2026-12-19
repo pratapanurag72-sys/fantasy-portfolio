@@ -8,6 +8,7 @@ import UseAnimations from 'react-useanimations'
 import arrowDownRight from 'react-useanimations/lib/arrowDownRight'
 import './App.css'
 import { usePublishedProjects } from './hooks/usePublishedProjects'
+import type { PublishedProject } from './lib/projects'
 import { usePublishedProjectScenes } from './hooks/usePublishedProjectScenes'
 import SceneModelViewer from './SceneModelViewer'
 
@@ -113,6 +114,172 @@ function Portal({ zone, active, playerPosition, onEnter }: { zone: Zone; active:
     </group>
   )
 }
+
+function projectDoorPosition(index: number): [number, number, number] {
+  const side = index % 2 === 0 ? -1 : 1
+  const row = Math.floor(index / 2)
+  return [side * 3.62, 0.5, -5.4 - row * 2.8]
+}
+
+function ProjectDoor({ project, position, rotation, active, onEnter }: {
+  project: PublishedProject
+  position: [number, number, number]
+  rotation: number
+  active: boolean
+  onEnter: (project: PublishedProject) => void
+}) {
+  const [hovered, setHovered] = useState(false)
+  const awakened = active || hovered
+
+  return (
+    <group position={position} rotation={[0, rotation, 0]}>
+      <mesh position={[-0.88, 1.38, 0]}>
+        <boxGeometry args={[0.18, 2.8, 0.34]} />
+        <meshStandardMaterial color="#77717a" roughness={0.92} emissive="#8c6844" emissiveIntensity={awakened ? 0.32 : 0.04} />
+      </mesh>
+      <mesh position={[0.88, 1.38, 0]}>
+        <boxGeometry args={[0.18, 2.8, 0.34]} />
+        <meshStandardMaterial color="#77717a" roughness={0.92} emissive="#8c6844" emissiveIntensity={awakened ? 0.32 : 0.04} />
+      </mesh>
+      <mesh position={[0, 2.78, 0]}>
+        <boxGeometry args={[1.94, 0.2, 0.34]} />
+        <meshStandardMaterial color="#817887" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 1.32, 0.02]} castShadow>
+        <boxGeometry args={[1.55, 2.48, 0.16]} />
+        <meshStandardMaterial color="#50382f" roughness={0.92} />
+      </mesh>
+      {[-0.48, 0, 0.48].map((x, index) => (
+        <mesh key={index} position={[x, 1.32, 0.115]}>
+          <boxGeometry args={[0.39, 2.3, 0.055]} />
+          <meshStandardMaterial color={index === 1 ? "#79523a" : "#694632"} roughness={0.9} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.67, 0.16]}>
+        <boxGeometry args={[1.48, 0.13, 0.08]} />
+        <meshStandardMaterial color="#a47b4c" roughness={0.78} metalness={0.12} />
+      </mesh>
+      <mesh position={[0.55, 1.32, 0.19]}>
+        <sphereGeometry args={[0.075, 8, 6]} />
+        <meshStandardMaterial color="#d6b477" metalness={0.7} roughness={0.28} emissive="#8e642e" emissiveIntensity={0.2} />
+      </mesh>
+      <mesh position={[0, 3.02, 0.06]}>
+        <boxGeometry args={[1.82, 0.38, 0.16]} />
+        <meshStandardMaterial color="#332d39" roughness={0.86} />
+      </mesh>
+      <Text position={[0, 3.08, 0.15]} fontSize={0.145} maxWidth={1.62} color="#f4dfbd" anchorX="center" textAlign="center" outlineWidth={0.012} outlineColor="#211b20">
+        {project.title.toUpperCase()}
+      </Text>
+      <Text position={[0, 2.88, 0.15]} fontSize={0.075} maxWidth={1.62} color="#d5ad7c" anchorX="center" textAlign="center">
+        {(project.category ?? 'PORTFOLIO PROJECT').toUpperCase()}
+      </Text>
+      <Text position={[0, 0.36, 0.22]} fontSize={0.09} color={awakened ? "#ffe0a7" : "#d3bd9d"} anchorX="center" outlineWidth={0.008} outlineColor="#211b20">
+        ENTER PROJECT
+      </Text>
+      <mesh
+        position={[0, 1.38, 0.24]}
+        onClick={(event) => { event.stopPropagation(); onEnter(project) }}
+        onPointerOver={(event) => { event.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer' }}
+        onPointerOut={(event) => { event.stopPropagation(); setHovered(false); document.body.style.cursor = 'auto' }}
+      >
+        <boxGeometry args={[1.78, 2.82, 0.12]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
+  )
+}
+
+function ProjectHall({ projects, playerPosition, activeProjectId, onNearbyProject, onEnterProject }: {
+  projects: PublishedProject[]
+  playerPosition: React.MutableRefObject<THREE.Vector3>
+  activeProjectId: string | null
+  onNearbyProject: (project: PublishedProject | null) => void
+  onEnterProject: (project: PublishedProject) => void
+}) {
+  const lastNearbyId = useRef<string | null>(null)
+  const rows = Math.max(1, Math.ceil(projects.length / 2))
+  const frontZ = -3.4
+  const lastDoorZ = -5.4 - (rows - 1) * 2.8
+  const endZ = Math.min(-11.2, lastDoorZ - 1.8)
+  const length = frontZ - endZ
+  const centerZ = (frontZ + endZ) / 2
+
+  useFrame(() => {
+    let closest: PublishedProject | null = null
+    let closestDistance = 4.15
+    projects.forEach((project, index) => {
+      const [x, , z] = projectDoorPosition(index)
+      const distance = Math.hypot(playerPosition.current.x - x, playerPosition.current.z - z)
+      if (distance < closestDistance) {
+        closest = project
+        closestDistance = distance
+      }
+    })
+    const nextId = closest?.id ?? null
+    if (lastNearbyId.current !== nextId) {
+      lastNearbyId.current = nextId
+      onNearbyProject(closest)
+    }
+  })
+
+  return (
+    <group>
+      <mesh position={[0, 0.38, centerZ]} receiveShadow>
+        <boxGeometry args={[7.7, 0.26, length]} />
+        <meshStandardMaterial color="#45434d" roughness={0.96} />
+      </mesh>
+      <mesh position={[-3.85, 2.1, centerZ]} receiveShadow>
+        <boxGeometry args={[0.28, 3.2, length]} />
+        <meshStandardMaterial color="#625d67" roughness={0.94} />
+      </mesh>
+      <mesh position={[3.85, 2.1, centerZ]} receiveShadow>
+        <boxGeometry args={[0.28, 3.2, length]} />
+        <meshStandardMaterial color="#625d67" roughness={0.94} />
+      </mesh>
+      <mesh position={[0, 2.1, endZ]} receiveShadow>
+        <boxGeometry args={[7.7, 3.2, 0.28]} />
+        <meshStandardMaterial color="#514c59" roughness={0.95} />
+      </mesh>
+      {[-3.55, 3.55].map((x) => (
+        <mesh key={x} position={[x, 1.72, frontZ + 0.08]} castShadow>
+          <boxGeometry args={[0.38, 3.1, 0.48]} />
+          <meshStandardMaterial color="#817887" roughness={0.88} />
+        </mesh>
+      ))}
+      <mesh position={[0, 3.28, frontZ + 0.08]} castShadow>
+        <boxGeometry args={[7.45, 0.42, 0.5]} />
+        <meshStandardMaterial color="#77717d" roughness={0.9} />
+      </mesh>
+      <Text position={[0, 3.32, frontZ + 0.36]} fontSize={0.27} maxWidth={6.2} color="#f2dfc1" anchorX="center" textAlign="center" outlineWidth={0.018} outlineColor="#171a27">
+        PROJECT EXHIBITION
+      </Text>
+      {Array.from({ length: rows + 1 }, (_, index) => (
+        <mesh key={index} position={[0, 3.48, frontZ - index * 2.8]}>
+          <boxGeometry args={[7.55, 0.16, 0.22]} />
+          <meshStandardMaterial color="#6e6571" roughness={0.92} />
+        </mesh>
+      ))}
+      <pointLight position={[0, 2.9, frontZ - 0.7]} color="#e5b77d" intensity={2.2} distance={9} />
+      <pointLight position={[0, 2.7, endZ + 1.1]} color="#8ca9c8" intensity={1.1} distance={7} />
+      {projects.map((project, index) => (
+        <ProjectDoor
+          key={project.id}
+          project={project}
+          position={projectDoorPosition(index)}
+          rotation={index % 2 === 0 ? Math.PI / 2 : -Math.PI / 2}
+          active={activeProjectId === project.id}
+          onEnter={onEnterProject}
+        />
+      ))}
+      {projects.length === 0 && (
+        <Text position={[0, 1.55, centerZ]} fontSize={0.2} color="#d5c3a7" anchorX="center" textAlign="center">
+          NEW PROJECTS WILL APPEAR HERE
+        </Text>
+      )}
+    </group>
+  )
+}
+
 function Tree({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   return (
     <group position={position} scale={scale}>
@@ -262,7 +429,7 @@ function evaluateCameraCurve(time: number, points: CameraCurvePoint[]) {
   }
   return 1
 }
-function Player({ onNearby, onFrameReady, playerPosition, descentProgress, cameraCurve }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]> }) {
+function Player({ onNearby, onFrameReady, playerPosition, descentProgress, cameraCurve, minZ }: { onNearby: (zone: Zone | null) => void; onFrameReady: () => void; playerPosition: React.MutableRefObject<THREE.Vector3>; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]>; minZ: number }) {
   const player = useRef<THREE.Group>(null!)
   const visual = useRef<THREE.Group>(null!)
   const verticalVelocity = useRef(0)
@@ -403,7 +570,7 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress, camer
       player.current.rotation.y = Math.atan2(move.x, move.z)
     }
     player.current.position.x = THREE.MathUtils.clamp(player.current.position.x, -13, 13)
-    player.current.position.z = THREE.MathUtils.clamp(player.current.position.z, -12, 13)
+    player.current.position.z = THREE.MathUtils.clamp(player.current.position.z, minZ, 13)
     playerPosition.current.copy(player.current.position)
 
     let closest: Zone | null = null
@@ -514,10 +681,13 @@ function Player({ onNearby, onFrameReady, playerPosition, descentProgress, camer
   )
 }
 
-function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress, cameraCurve, invalidateRef }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]>; invalidateRef: React.MutableRefObject<(() => void) | null> }) {
+function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress, cameraCurve, invalidateRef, projects, activeProjectId, onNearbyProject, onEnterProject }: { onNearby: (zone: Zone | null) => void; onEnter: (zone: Zone) => void; onFrameReady: () => void; activeZoneId: string | null; descentProgress: React.MutableRefObject<number>; cameraCurve: React.MutableRefObject<CameraCurvePoint[]>; invalidateRef: React.MutableRefObject<(() => void) | null>; projects: PublishedProject[]; activeProjectId: string | null; onNearbyProject: (project: PublishedProject | null) => void; onEnterProject: (project: PublishedProject) => void }) {
   const invalidate = useThree(state => state.invalidate)
   useEffect(() => { invalidateRef.current = invalidate; return () => { invalidateRef.current = null } }, [invalidate, invalidateRef])
   const playerPosition = useRef(new THREE.Vector3(0, 0, 1))
+  const hallRows = Math.max(1, Math.ceil(projects.length / 2))
+  const hallEndZ = Math.min(-11.2, -5.4 - (hallRows - 1) * 2.8 - 1.8)
+  const playerMinZ = Math.min(-12, hallEndZ + 0.6)
   return (
     <>
       <color attach="background" args={['#090d20']} />
@@ -535,10 +705,14 @@ function World({ onNearby, onEnter, onFrameReady, activeZoneId, descentProgress,
       {Array.from({ length: 14 }, (_, i) => {
         const angle = (i / 14) * Math.PI * 2
         const radius = 12 + (i % 3) * 0.7
-        return <Tree key={i} position={[Math.cos(angle) * radius, 0.45, Math.sin(angle) * radius]} scale={0.75 + (i % 4) * 0.12} />
+        const x = Math.cos(angle) * radius
+        const z = Math.sin(angle) * radius
+        if (Math.abs(x) < 4.8 && z < -3) return null
+        return <Tree key={i} position={[x, 0.45, z]} scale={0.75 + (i % 4) * 0.12} />
       })}
+      <ProjectHall projects={projects} playerPosition={playerPosition} activeProjectId={activeProjectId} onNearbyProject={onNearbyProject} onEnterProject={onEnterProject} />
       {zones.map((zone) => <Portal key={zone.id} zone={zone} active={activeZoneId === zone.id} playerPosition={playerPosition} onEnter={onEnter} />)}
-      <Player onNearby={onNearby} onFrameReady={onFrameReady} playerPosition={playerPosition} descentProgress={descentProgress} cameraCurve={cameraCurve} />
+      <Player onNearby={onNearby} onFrameReady={onFrameReady} playerPosition={playerPosition} descentProgress={descentProgress} cameraCurve={cameraCurve} minZ={playerMinZ} />
     </>
   )
 }
@@ -582,6 +756,7 @@ function App() {
   const selectedScene = scenes.find((scene) => scene.id === selectedSceneId) ?? null
   const selectedSceneModel = selectedScene?.assets.find((asset) => asset.asset_type === 'model') ?? null
   const [nearby, setNearby] = useState<Zone | null>(null)
+  const [nearbyProject, setNearbyProject] = useState<PublishedProject | null>(null)
   const [selected, setSelected] = useState<Zone | null>(null)
   const [openedSkill, setOpenedSkill] = useState<string | null>(null)
   const [closingSkill, setClosingSkill] = useState<string | null>(null)
@@ -597,6 +772,13 @@ function App() {
   const motionRoot = useRef<HTMLElement>(null)
   const descentProgress = useRef(0)
   const cameraCurve = useRef<CameraCurvePoint[]>(initialCameraCurve)
+
+  const openProjectEntry = (project: PublishedProject) => {
+    setSelected(null)
+    setSelectedSceneId(null)
+    setSelectedProjectId(project.id)
+    setNearbyProject(null)
+  }
 
   const beginLoading = () => {
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -720,19 +902,24 @@ function App() {
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === 'e' && nearby && !selected) setSelected(nearby)
-      if (event.key === 'Escape') setSelected(null)
+      if (event.key.toLowerCase() === 'e' && nearbyProject && !selected && !selectedProjectId) openProjectEntry(nearbyProject)
+      else if (event.key.toLowerCase() === 'e' && nearby && !selected && !selectedProjectId) setSelected(nearby)
+      if (event.key === 'Escape') {
+        setSelected(null)
+        setSelectedProjectId(null)
+        setSelectedSceneId(null)
+      }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [nearby, selected])
+  }, [nearby, nearbyProject, selected, selectedProjectId])
 
   return (
     <main ref={motionRoot} className="portfolio-shell">
       <div className="scroll-progress" aria-hidden="true" />
       <div className="world-canvas-layer">
         <Canvas frameloop={!worldBooted || worldActive ? 'always' : 'demand'} camera={{ position: [0, 32, 24], fov: 55 }} dpr={0.55} gl={{ antialias: false, powerPreference: "low-power" }}>
-          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} invalidateRef={invalidateWorld} />
+          <World onNearby={setNearby} onEnter={setSelected} onFrameReady={finishLoadingWhenReady} activeZoneId={nearby?.id ?? null} descentProgress={descentProgress} cameraCurve={cameraCurve} invalidateRef={invalidateWorld} projects={projects} activeProjectId={nearbyProject?.id ?? null} onNearbyProject={setNearbyProject} onEnterProject={openProjectEntry} />
         </Canvas>
       </div>
       <section className="resume-experience" id="top">
@@ -942,9 +1129,10 @@ function App() {
         <p>Explore the places where art, effects and technology come together.</p>
       </div>
       <div className="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>ESC</kbd> CLOSE</span><span><kbd>DRAG</kbd> LOOK AROUND</span></div>
-      {nearby && !selected && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearby.title}</strong><small>Enter this realm</small></div></div>}
+      {nearbyProject && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearbyProject.title}</strong><small>Enter project</small></div></div>}
+      {!nearbyProject && nearby && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearby.title}</strong><small>Enter this realm</small></div></div>}
       {selected && <div className="zone-modal">
-        <button className="close-button" onClick={() => setSelected(null)} aria-label="Close">×</button>
+        <button className="close-button" onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null) }} aria-label="Close">×</button>
         <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
         <h2>{selected.title}</h2><p>{selected.detail}</p>
         <div className="published-projects" aria-live="polite">
@@ -1022,8 +1210,41 @@ function App() {
             </div>
           )}
         </div>
-        <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null) }}>RETURN TO THE ISLAND</button>
+        <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null) }}>RETURN TO THE ISLAND</button>
       </div>}
+      {!selected && selectedProjectId && selectedProject && (
+        <div className="zone-modal project-entry-modal" role="dialog" aria-modal="true" aria-label={`${selectedProject.title} project entry`}>
+          <button className="close-button" onClick={() => { setSelectedProjectId(null); setSelectedSceneId(null) }} aria-label="Close">×</button>
+          <span className="eyebrow">PROJECT DISCOVERED</span>
+          <h2>{selectedProject.title}</h2>
+          {selectedProject.subtitle && <p className="project-entry-subtitle">{selectedProject.subtitle}</p>}
+          {selectedProject.summary && <p>{selectedProject.summary}</p>}
+          <div className="published-projects" aria-live="polite">
+            <div className="published-projects-heading">AVAILABLE SCENES <span>{scenesStatus === 'ready' ? scenes.length : '—'}</span></div>
+            {scenesStatus === 'loading' && <p className="projects-message">Unlocking the project…</p>}
+            {scenesStatus === 'error' && <p className="projects-message">Scenes could not be loaded. <span>{scenesError}</span></p>}
+            {scenesStatus === 'ready' && scenes.length === 0 && <p className="projects-message">No published scenes are available for this project yet.</p>}
+            {scenesStatus === 'ready' && scenes.length > 0 && (
+              <div className="published-project-list">
+                {scenes.map((scene) => (
+                  <article className="published-project-item" key={scene.id}>
+                    <div className="published-project-copy">
+                      <h3>{scene.title}</h3>
+                      <span>{scene.scene_kind}{scene.is_entry_scene ? ' · ENTRY SCENE' : ''}</span>
+                    </div>
+                    {scene.assets.some((asset) => asset.asset_type === 'model') ? (
+                      <button type="button" className="return-button" onClick={() => setSelectedSceneId(scene.id)}>
+                        {scene.is_entry_scene ? 'ENTER PROJECT' : 'OPEN SCENE'}
+                      </button>
+                    ) : <small>NO MODEL</small>}
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+          <button className="return-button" onClick={() => { setSelectedProjectId(null); setSelectedSceneId(null) }}>RETURN TO HALL</button>
+        </div>
+      )}
       {selectedScene && selectedSceneModel && (
         <SceneModelViewer
           title={selectedScene.title}
