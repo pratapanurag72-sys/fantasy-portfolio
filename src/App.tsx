@@ -772,12 +772,16 @@ function App() {
   const [activeSkill, setActiveSkill] = useState('3d')
   const [isLoading, setIsLoading] = useState(true)
   const [worldBooted, setWorldBooted] = useState(false)
-  const [worldActive, setWorldActive] = useState(false)
+  const [isPageVisible, setIsPageVisible] = useState(() => document.visibilityState === 'visible')
+  const [isReducedMotion, setIsReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [isDescentActive, setIsDescentActive] = useState(false)
+  const [isWorldSectionVisible, setIsWorldSectionVisible] = useState(() => !('IntersectionObserver' in window))
+  const worldActive = isPageVisible && (isReducedMotion || isDescentActive || isWorldSectionVisible)
   const invalidateWorld = useRef<(() => void) | null>(null)
-  const loadingStartedAt = useRef(Date.now())
-  const worldReady = useRef(false)
+  const loadingStartedAt = useRef<number | null>(null)
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const motionRoot = useRef<HTMLElement>(null)
+  const worldSectionRef = useRef<HTMLElement>(null)
   const descentProgress = useRef(0)
   const cameraCurve = useRef<CameraCurvePoint[]>(initialCameraCurve)
 
@@ -794,31 +798,59 @@ function App() {
     setProjectToConfirm(null)
   }, [projectToConfirm])
 
-  const beginLoading = () => {
-    if (loadingTimer.current) clearTimeout(loadingTimer.current)
-    loadingStartedAt.current = Date.now()
-    worldReady.current = false
-    setIsLoading(true)
-  }
-
   const finishLoadingWhenReady = () => {
-    worldReady.current = true
     setWorldBooted(true)
-    const elapsed = Date.now() - loadingStartedAt.current
-    const remaining = Math.max(0, 5000 - elapsed)
+    const elapsed = loadingStartedAt.current === null ? 0 : performance.now() - loadingStartedAt.current
+    const minimumLoadingMs = 650
+    const remaining = Math.max(0, minimumLoadingMs - elapsed)
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
     loadingTimer.current = setTimeout(() => setIsLoading(false), remaining)
   }
 
   useEffect(() => {
+    loadingStartedAt.current = performance.now()
     const handleVisibility = () => {
-      if (document.visibilityState === 'visible') beginLoading()
+      const visible = document.visibilityState === 'visible'
+      setIsPageVisible(visible)
+      if (visible) window.requestAnimationFrame(() => invalidateWorld.current?.())
     }
     document.addEventListener('visibilitychange', handleVisibility)
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility)
       if (loadingTimer.current) clearTimeout(loadingTimer.current)
     }
+  }, [])
+
+  useEffect(() => {
+    const section = worldSectionRef.current
+    if (!section) return
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver((entries) => {
+      setIsWorldSectionVisible(entries.some((entry) => entry.isIntersecting))
+    }, { threshold: 0.01 })
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const handlePreferenceChange = () => {
+      setIsReducedMotion(preference.matches)
+      if (preference.matches) {
+        descentProgress.current = 1
+        setIsDescentActive(false)
+        const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
+        if (layer) {
+          layer.style.opacity = '1'
+          layer.style.visibility = 'visible'
+          layer.style.pointerEvents = 'auto'
+        }
+      } else {
+        ScrollTrigger.refresh()
+      }
+    }
+    preference.addEventListener('change', handlePreferenceChange)
+    return () => preference.removeEventListener('change', handlePreferenceChange)
   }, [])
 
   useEffect(() => {
@@ -871,13 +903,18 @@ function App() {
             anticipatePin: 1,
             onUpdate: (self) => {
               descentProgress.current = self.progress
-              if (self.progress > 0.001) setWorldActive(true)
+              setIsDescentActive(self.isActive)
               invalidateWorld.current?.()
               const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
               if (layer) layer.style.pointerEvents = self.progress >= 0.22 ? 'auto' : 'none'
             },
+            onEnter: () => setIsDescentActive(true),
+            onEnterBack: () => setIsDescentActive(true),
+            onLeave: () => setIsDescentActive(false),
+            onLeaveBack: () => setIsDescentActive(false),
             onRefresh: (self) => {
               descentProgress.current = self.progress
+              setIsDescentActive(self.isActive)
               const layer = document.querySelector<HTMLElement>('.world-canvas-layer')
               if (layer) layer.style.pointerEvents = self.progress >= 0.98 ? 'auto' : 'none'
             },
@@ -1141,7 +1178,7 @@ function App() {
           </div>
         </section>
       </section>
-      <section className="world-section" id="world">
+      <section ref={worldSectionRef} className="world-section" id="world">
         <div className="world-section-label"><span>THE INTERACTIVE PORTFOLIO</span><a href="#top">↑ BACK TO RESUME</a></div>
       <div className={`loading-screen${isLoading ? ' is-visible' : ''}`} aria-live="polite" aria-hidden={!isLoading}>
         <div className="loading-content">
