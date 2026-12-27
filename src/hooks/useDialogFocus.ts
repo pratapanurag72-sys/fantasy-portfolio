@@ -9,6 +9,8 @@ export function useDialogFocus<T extends HTMLElement = HTMLElement>(
   onClose: () => void,
 ) {
   const dialogRef = useRef<T>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   useEffect(() => {
     if (!isOpen) return
@@ -38,7 +40,7 @@ export function useDialogFocus<T extends HTMLElement = HTMLElement>(
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
 
@@ -66,7 +68,7 @@ export function useDialogFocus<T extends HTMLElement = HTMLElement>(
       document.removeEventListener('keydown', handleKeyDown, true)
       if (previouslyFocused?.isConnected) previouslyFocused.focus()
     }
-  }, [isOpen, onClose])
+  }, [isOpen])
 
   return dialogRef
 }
