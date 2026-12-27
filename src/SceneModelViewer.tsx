@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { useGLBScene } from './hooks/useGLBScene'
+import { useDialogFocus } from './hooks/useDialogFocus'
 
 type SceneModelViewerProps = {
   title: string
@@ -39,19 +40,13 @@ function LoadedModel({ scene }: { scene: THREE.Group }) {
 export default function SceneModelViewer({ title, url, onClose }: SceneModelViewerProps) {
   const model = useGLBScene(url)
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+  const dialogRef = useDialogFocus(true, onClose)
 
   return (
     <div className="scene-viewer-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose()
     }}>
-      <section className="scene-viewer" role="dialog" aria-modal="true" aria-label={`${title} 3D viewer`}>
+      <section ref={dialogRef} className="scene-viewer" role="dialog" aria-modal="true" aria-label={`${title} 3D viewer`} tabIndex={-1}>
         <header className="scene-viewer-header">
           <div>
             <span className="scene-viewer-kicker">INTERACTIVE MODEL</span>
