@@ -595,7 +595,7 @@ function App() {
   const [isWorldSectionVisible, setIsWorldSectionVisible] = useState(false)
   const worldActive = isPageVisible && (isReducedMotion || isDescentActive || isWorldSectionVisible)
   const invalidateWorld = useRef<(() => void) | null>(null)
-  const loadingStartedAt = useRef(Date.now())
+  const loadingStartedAt = useRef<number | null>(null)
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const motionRoot = useRef<HTMLElement>(null)
   const worldSectionRef = useRef<HTMLElement>(null)
@@ -604,7 +604,7 @@ function App() {
 
   const finishLoadingWhenReady = () => {
     setWorldBooted(true)
-    const elapsed = Date.now() - loadingStartedAt.current
+    const elapsed = loadingStartedAt.current === null ? 0 : performance.now() - loadingStartedAt.current
     const minimumLoadingMs = 650
     const remaining = Math.max(0, minimumLoadingMs - elapsed)
     if (loadingTimer.current) clearTimeout(loadingTimer.current)
@@ -612,6 +612,7 @@ function App() {
   }
 
   useEffect(() => {
+    loadingStartedAt.current = performance.now()
     const handleVisibility = () => {
       const visible = document.visibilityState === 'visible'
       setIsPageVisible(visible)
