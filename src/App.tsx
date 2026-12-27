@@ -1001,6 +1001,7 @@ function App() {
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return
       if (event.key.toLowerCase() === 'e' && nearbyProject && !selected && !selectedProjectId && !projectToConfirm && !zoneToConfirm) openProjectEntry(nearbyProject)
       else if (event.key.toLowerCase() === 'e' && nearby && !selected && !selectedProjectId && !projectToConfirm && !zoneToConfirm) setZoneToConfirm(nearby)
       if (event.key === 'Escape') {
