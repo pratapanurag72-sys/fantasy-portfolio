@@ -596,7 +596,6 @@ function App() {
   const worldActive = isPageVisible && (isReducedMotion || isDescentActive || isWorldSectionVisible)
   const invalidateWorld = useRef<(() => void) | null>(null)
   const loadingStartedAt = useRef(Date.now())
-  const worldReady = useRef(false)
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const motionRoot = useRef<HTMLElement>(null)
   const worldSectionRef = useRef<HTMLElement>(null)
@@ -604,7 +603,6 @@ function App() {
   const cameraCurve = useRef<CameraCurvePoint[]>(initialCameraCurve)
 
   const finishLoadingWhenReady = () => {
-    worldReady.current = true
     setWorldBooted(true)
     const elapsed = Date.now() - loadingStartedAt.current
     const minimumLoadingMs = 650
