@@ -11,6 +11,7 @@ import { usePublishedProjects } from './hooks/usePublishedProjects'
 import type { PublishedProject } from './lib/projects'
 import { usePublishedProjectScenes } from './hooks/usePublishedProjectScenes'
 import SceneModelViewer from './SceneModelViewer'
+import { useDialogFocus } from './hooks/useDialogFocus'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -769,6 +770,36 @@ function App() {
   const [openedSkill, setOpenedSkill] = useState<string | null>(null)
   const [closingSkill, setClosingSkill] = useState<string | null>(null)
   const [shakingSkill, setShakingSkill] = useState<string | null>(null)
+  const closeSkillTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const closeSkillBrief = useCallback(() => {
+    if (!openedSkill) return
+    const skillId = openedSkill
+    setClosingSkill(skillId)
+    if (closeSkillTimer.current) clearTimeout(closeSkillTimer.current)
+    closeSkillTimer.current = window.setTimeout(() => {
+      setOpenedSkill((current) => current === skillId ? null : current)
+      setClosingSkill((current) => current === skillId ? null : current)
+      closeSkillTimer.current = null
+    }, 650)
+  }, [openedSkill])
+  const closeZoneConfirmation = useCallback(() => setZoneToConfirm(null), [])
+  const closeProjectConfirmation = useCallback(() => setProjectToConfirm(null), [])
+  const closeZoneDetails = useCallback(() => {
+    setSelected(null)
+    setSelectedProjectId(null)
+    setSelectedSceneId(null)
+    setPendingProjectEntryId(null)
+  }, [])
+  const closeProjectDetails = useCallback(() => {
+    setSelectedProjectId(null)
+    setSelectedSceneId(null)
+    setPendingProjectEntryId(null)
+  }, [])
+  const skillDialogRef = useDialogFocus(Boolean(openedSkill), closeSkillBrief)
+  const zoneConfirmationRef = useDialogFocus(Boolean(zoneToConfirm), closeZoneConfirmation)
+  const projectConfirmationRef = useDialogFocus(Boolean(projectToConfirm), closeProjectConfirmation)
+  const zoneDetailsRef = useDialogFocus(Boolean(selected), closeZoneDetails)
+  const projectDetailsRef = useDialogFocus(Boolean(!selected && selectedProjectId && selectedProject), closeProjectDetails)
   const [activeSkill, setActiveSkill] = useState('3d')
   const [isLoading, setIsLoading] = useState(true)
   const [worldBooted, setWorldBooted] = useState(false)
@@ -1113,13 +1144,8 @@ function App() {
                   onClick={() => {
                     setShakingSkill(skill.id)
                     window.setTimeout(() => setShakingSkill((current) => current === skill.id ? null : current), 420)
-                  }}
-                  onDoubleClick={() => { setClosingSkill(null); setOpenedSkill(skill.id); setShakingSkill(null) }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      setOpenedSkill(skill.id)
-                    }
+                    setClosingSkill(null)
+                    setOpenedSkill(skill.id)
                   }}
                 >
                   <span className="skill-number">{skill.number}</span>
@@ -1127,7 +1153,7 @@ function App() {
                   <h3>{skill.title}</h3>
                   <p>{skill.tools}</p>
                   <small>{skill.summary}</small>
-                  <span className="skill-open-hint">CLICK TO DISTURB · DOUBLE-CLICK TO AWAKEN</span>
+                  <span className="skill-open-hint">CLICK TO OPEN SKILL BRIEFING</span>
                 </button>
                 <div className="skill-hover-tracer" aria-hidden="true" />
                 <div className="skill-crack" aria-hidden="true" />
@@ -1135,14 +1161,8 @@ function App() {
                 {openedSkill === skill.id && (
                   <>
                     <div className="skill-awakening" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /></div>
-                    <div className="skill-brief" role="dialog" aria-label={`${skill.title} skill briefing`}>
-                    <button className="skill-brief-close" type="button" onClick={() => {
-                      setClosingSkill(skill.id)
-                      window.setTimeout(() => {
-                        setOpenedSkill((current) => current === skill.id ? null : current)
-                        setClosingSkill((current) => current === skill.id ? null : current)
-                      }, 650)
-                    }} aria-label="Close skill briefing">×</button>
+                    <div ref={skillDialogRef} className="skill-brief" role="dialog" aria-modal="true" aria-label={`${skill.title} skill briefing`} tabIndex={-1}>
+                    <button className="skill-brief-close" type="button" onClick={closeSkillBrief} aria-label="Close skill briefing">×</button>
                     <span className="skill-brief-kicker">✦ SEALED KNOWLEDGE UNLOCKED</span>
                     <div className="skill-brief-symbol">{skill.symbol}</div>
                     <h3>{skill.title}</h3>
@@ -1202,7 +1222,7 @@ function App() {
       <div className="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span><span><kbd>E</kbd> INTERACT</span><span><kbd>ESC</kbd> CLOSE</span><span><kbd>DRAG</kbd> LOOK AROUND</span></div>
       {nearbyProject && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearbyProject.title}</strong><small>Enter project</small></div></div>}
       {!nearbyProject && nearby && !selected && !selectedProjectId && <div className="interaction-hint"><span className="key-large">E</span><div><strong>{nearby.title}</strong><small>Enter this realm</small></div></div>}
-      {zoneToConfirm && <div className="zone-modal entry-confirm-modal" role="dialog" aria-modal="true" aria-label={`Confirm entry to ${zoneToConfirm.title}`}>
+      {zoneToConfirm && <div ref={zoneConfirmationRef} className="zone-modal entry-confirm-modal" role="dialog" aria-modal="true" aria-label={`Confirm entry to ${zoneToConfirm.title}`} tabIndex={-1}>
         <span className="eyebrow" style={{ color: zoneToConfirm.color }}>REALM GATEWAY</span>
         <h2>Enter {zoneToConfirm.title}?</h2>
         <p>{zoneToConfirm.detail}</p>
@@ -1212,7 +1232,7 @@ function App() {
           <button className="return-button" type="button" onClick={() => { setSelected(zoneToConfirm); setZoneToConfirm(null) }}>ENTER REALM</button>
         </div>
       </div>}
-      {projectToConfirm && <div className="zone-modal entry-confirm-modal" role="dialog" aria-modal="true" aria-label={`Confirm entry to ${projectToConfirm.title}`}>
+      {projectToConfirm && <div ref={projectConfirmationRef} className="zone-modal entry-confirm-modal" role="dialog" aria-modal="true" aria-label={`Confirm entry to ${projectToConfirm.title}`} tabIndex={-1}>
         <span className="eyebrow">PROJECT GATEWAY</span>
         <h2>Enter {projectToConfirm.title}?</h2>
         {projectToConfirm.subtitle && <p className="project-entry-subtitle">{projectToConfirm.subtitle}</p>}
@@ -1223,7 +1243,7 @@ function App() {
           <button className="return-button" type="button" onClick={confirmProjectEntry}>ENTER PROJECT</button>
         </div>
       </div>}
-      {selected && <div className="zone-modal">
+      {selected && <div ref={zoneDetailsRef} className="zone-modal" role="dialog" aria-modal="true" aria-label={`${selected.title} realm details`} tabIndex={-1}>
         <button className="close-button" onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }} aria-label="Close">×</button>
         <span className="eyebrow" style={{ color: selected.color }}>REALM DISCOVERED</span>
         <h2>{selected.title}</h2><p>{selected.detail}</p>
@@ -1234,7 +1254,7 @@ function App() {
         <button className="return-button ripple-target" onPointerDown={triggerRipple} onClick={() => { setSelected(null); setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }}>RETURN TO THE ISLAND</button>
       </div>}
       {!selected && selectedProjectId && selectedProject && (
-        <div className="zone-modal project-entry-modal" role="dialog" aria-modal="true" aria-label={`${selectedProject.title} project entry`}>
+        <div ref={projectDetailsRef} className="zone-modal project-entry-modal" role="dialog" aria-modal="true" aria-label={`${selectedProject.title} project entry`} tabIndex={-1}>
           <button className="close-button" onClick={() => { setSelectedProjectId(null); setSelectedSceneId(null); setPendingProjectEntryId(null) }} aria-label="Close">×</button>
           <span className="eyebrow">PROJECT DISCOVERED</span>
           <h2>{selectedProject.title}</h2>
