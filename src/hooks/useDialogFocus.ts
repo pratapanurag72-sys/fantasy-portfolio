@@ -10,7 +10,10 @@ export function useDialogFocus<T extends HTMLElement = HTMLElement>(
 ) {
   const dialogRef = useRef<T>(null)
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!isOpen) return
