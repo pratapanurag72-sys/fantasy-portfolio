@@ -775,7 +775,7 @@ function App() {
   const [isPageVisible, setIsPageVisible] = useState(() => document.visibilityState === 'visible')
   const [isReducedMotion, setIsReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [isDescentActive, setIsDescentActive] = useState(false)
-  const [isWorldSectionVisible, setIsWorldSectionVisible] = useState(false)
+  const [isWorldSectionVisible, setIsWorldSectionVisible] = useState(() => !('IntersectionObserver' in window))
   const worldActive = isPageVisible && (isReducedMotion || isDescentActive || isWorldSectionVisible)
   const invalidateWorld = useRef<(() => void) | null>(null)
   const loadingStartedAt = useRef<number | null>(null)
@@ -824,10 +824,7 @@ function App() {
   useEffect(() => {
     const section = worldSectionRef.current
     if (!section) return
-    if (!('IntersectionObserver' in window)) {
-      setIsWorldSectionVisible(true)
-      return
-    }
+    if (!('IntersectionObserver' in window)) return
     const observer = new IntersectionObserver((entries) => {
       setIsWorldSectionVisible(entries.some((entry) => entry.isIntersecting))
     }, { threshold: 0.01 })
